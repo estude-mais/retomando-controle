@@ -1,10 +1,11 @@
-/* Service Worker - Retomando o Controle (App Shell Offline-First v2)
- * Armazena apenas os arquivos estaticos do app shell.
+/* Service Worker - Retomando o Controle (App Shell Offline-First v6)
+ * Estrategia Network-First para index.html, app.js e manifest (evita cache obsoleto),
+ * com fallback automatico para cache quando offline.
  * Nao armazena localStorage, dados sensiveis ou backups JSON.
  */
 'use strict';
 
-const CACHE_NAME = 'retomando-shell-v5';
+const CACHE_NAME = 'retomando-shell-v6';
 const APP_SHELL = [
   './',
   './index.html',
@@ -46,22 +47,24 @@ self.addEventListener('fetch', (event) => {
   // Nunca interceptar ou cachear arquivos JSON de backup
   if (url.pathname.toLowerCase().endsWith('.json')) return;
 
-  // Navegacao same-origin: cache-first com fallback seguro para ./index.html
-  if (req.mode === 'navigate') {
+  // Network-first para navegacao, HTML e JS (garante atualizacoes imediatas)
+  if (req.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('.js') || url.pathname.endsWith('.webmanifest')) {
     event.respondWith(
-      caches.match('./index.html').then((cached) => {
-        if (cached) return cached;
-        return fetch(req).catch(() => caches.match('./index.html'));
-      })
+      fetch(req)
+        .then((resp) => {
+          if (resp && resp.ok) {
+            const copy = resp.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
+          }
+          return resp;
+        })
+        .catch(() => caches.match(req).then((c) => c || caches.match('./index.html')))
     );
     return;
   }
 
-  // Estrategia cache-first apenas para arquivos estaticos do app shell
+  // Cache-first para icones estaticos
   event.respondWith(
-    caches.match(req).then((cached) => {
-      if (cached) return cached;
-      return fetch(req);
-    })
+    caches.match(req).then((cached) => cached || fetch(req))
   );
 });

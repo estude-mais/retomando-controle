@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none';">
   <meta name="theme-color" id="meta-theme-color" content="#F5F6F8">
   <meta name="description" content="Ferramenta privada e educativa para observar impulsos e escolher o próximo passo.">
   <title>Retomando o Controle</title>
@@ -1215,7 +1215,7 @@
                 <button type="button" class="btn-choice btn-compact" data-pact-action="Fazer um check-in à noite" aria-pressed="false">Fazer um check-in à noite</button>
                 <button type="button" class="btn-choice btn-compact" data-pact-action="Procurar alguém de confiança" aria-pressed="false">Procurar alguém de confiança</button>
               </div>
-              <button type="button" id="btn-activate-pact" class="btn-outline btn-compact" disabled>Ativar pacto de 24h</button>
+              <button type="button" id="btn-activate-pact" class="btn-outline btn-compact">Ativar pacto de 24h</button>
             </div>
           </div>
         </section>
@@ -1274,7 +1274,7 @@
                 <div id="checkin-outcome-group" class="btn-group" role="group" aria-labelledby="lbl-day-outcome" data-choice-group="outcome"></div>
               </div>
 
-              <button type="submit" id="btn-save-checkin" class="btn-primary btn-block" disabled>Salvar check-in</button>
+              <button type="submit" id="btn-save-checkin" class="btn-primary btn-block">Salvar check-in</button>
             </form>
 
             <div id="checkin-action-suggestion" class="section-block hidden">
@@ -1747,7 +1747,7 @@
                       <span id="wl-like-val" class="slider-readout">—</span>
                     </div>
                   </div>
-                  <button type="submit" id="btn-save-wl" class="btn-primary btn-compact" disabled>Registrar comparação</button>
+                  <button type="submit" id="btn-save-wl" class="btn-primary btn-compact">Registrar comparação</button>
                 </form>
                 <ul id="wl-history-list" class="plain-list section-block"></ul>
               </div>
@@ -1770,7 +1770,7 @@
               <div class="details-body">
                 <p class="text-support">Não é um teste validado e não decide se você precisa de tratamento. Responda as 6 perguntas para organizar o que observar.</p>
                 <div id="triage-questions-container"></div>
-                <button type="button" id="btn-eval-triage" class="btn-primary btn-compact" style="margin-top: 12px;" disabled>Ver leitura educativa</button>
+                <button type="button" id="btn-eval-triage" class="btn-primary btn-compact" style="margin-top: 12px;">Ver leitura educativa</button>
                 <div id="triage-result-box" class="card-notice hidden" style="margin-top: 12px;">
                   <h3 id="triage-result-title" class="sub-title"></h3>
                   <p id="triage-result-text" class="text-muted"></p>
@@ -1937,7 +1937,7 @@
           </div>
         </div>
 
-        <button type="button" id="btn-urge-to-2" class="btn-primary btn-block" disabled>Continuar</button>
+        <button type="button" id="btn-urge-to-2" class="btn-primary btn-block">Continuar</button>
       </div>
 
       <!-- Passo 2 de 4 -->
@@ -2048,7 +2048,7 @@
         </div>
 
         <div class="btn-group">
-          <button type="button" id="btn-urge-save" class="btn-primary btn-block" disabled>Salvar registro</button>
+          <button type="button" id="btn-urge-save" class="btn-primary btn-block">Salvar registro</button>
           <button type="button" id="btn-urge-skip-4" class="btn-ghost btn-block">Pular registro</button>
         </div>
       </div>
@@ -2090,7 +2090,7 @@
           <button type="button" class="btn-choice btn-block" data-ob-goal="entender" aria-pressed="false">Entender meu padrão</button>
           <button type="button" class="btn-choice btn-block" data-ob-goal="valores" aria-pressed="false">Alinhar com meus valores</button>
         </div>
-        <button type="button" id="btn-ob-next-1" class="btn-primary btn-block" disabled>Continuar</button>
+        <button type="button" id="btn-ob-next-1" class="btn-primary btn-block">Continuar</button>
       </div>
 
       <div id="onboarding-step-2" class="hidden">

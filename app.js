@@ -1554,7 +1554,7 @@
       timerEl.textContent = '';
       activeBox.classList.add('hidden');
       setupBox.classList.remove('hidden');
-      document.getElementById('btn-activate-pact').disabled = !pactDraftAction;
+      document.getElementById('btn-activate-pact').disabled = false;
     }
   }
 
@@ -1662,7 +1662,7 @@
       checkinDraft.urge !== null &&
       checkinDraft.outcome
     );
-    document.getElementById('btn-save-checkin').disabled = !ready;
+    document.getElementById('btn-save-checkin').disabled = false;
   }
 
   function resetCheckinForm() {
@@ -3037,7 +3037,10 @@
 
   function evaluateTriageEducational() {
     const allAnswered = TRIAGE_QUESTIONS.every((q) => triageAnswers[q.id] !== undefined);
-    if (!allAnswered) return;
+    if (!allAnswered) {
+      showToast('Responda todas as 6 perguntas para ver a leitura educativa.');
+      return;
+    }
 
     const q1 = triageAnswers.q1;
     const q2 = triageAnswers.q2;
@@ -3236,7 +3239,7 @@
     const beforeSlider = document.getElementById('urge-intensity-before');
     beforeSlider.value = urgeFlow.intensityBefore !== null ? String(urgeFlow.intensityBefore) : '5';
     document.getElementById('urge-intensity-before-val').textContent = urgeFlow.intensityBefore !== null ? urgeFlow.intensityBefore + '/10' : '—';
-    document.getElementById('btn-urge-to-2').disabled = urgeFlow.intensityBefore === null;
+    document.getElementById('btn-urge-to-2').disabled = false;
 
     // Reset áudio (inicia apenas após ação do usuário) e haptics
     urgeFlow.audioMode = 'off';
@@ -3283,7 +3286,7 @@
     document.getElementById('urge-intensity-after').value = '5';
     document.getElementById('urge-intensity-after-val').textContent = '—';
     document.querySelectorAll('[data-urge-outcome]').forEach((b) => b.setAttribute('aria-pressed', 'false'));
-    document.getElementById('btn-urge-save').disabled = true;
+    document.getElementById('btn-urge-save').disabled = false;
 
     openDialog('urge-flow-modal', { allowEscape: true });
     if (typeof opts.presetBefore === 'number') {
@@ -3471,7 +3474,7 @@
 
   function updateUrgeSaveButton() {
     const ready = urgeFlow.intensityAfter !== null && Boolean(urgeFlow.outcome);
-    document.getElementById('btn-urge-save').disabled = !ready;
+    document.getElementById('btn-urge-save').disabled = false;
   }
 
   function saveUrgeEventRecord(skipped) {
@@ -3510,7 +3513,7 @@
       document.getElementById('urge-intensity-after').value = '5';
       document.getElementById('urge-intensity-after-val').textContent = '—';
       document.querySelectorAll('[data-urge-outcome]').forEach((b) => b.setAttribute('aria-pressed', 'false'));
-      document.getElementById('btn-urge-save').disabled = true;
+      document.getElementById('btn-urge-save').disabled = false;
       setUrgeStep(2);
       return;
     }
@@ -3629,7 +3632,7 @@
     document.getElementById('onboarding-step-2').classList.add('hidden');
     document.getElementById('onboarding-step-3').classList.add('hidden');
     document.querySelectorAll('[data-ob-goal]').forEach((b) => b.setAttribute('aria-pressed', 'false'));
-    document.getElementById('btn-ob-next-1').disabled = true;
+    document.getElementById('btn-ob-next-1').disabled = false;
     document.getElementById('btn-ob-window-toggle').setAttribute('aria-pressed', 'false');
     document.getElementById('btn-ob-window-toggle').textContent = 'Deixar desligado por enquanto';
     document.getElementById('ob-window-times').classList.add('hidden');
@@ -3785,11 +3788,11 @@
     });
     bindSlider('wl-want', 'wl-want-val', (v) => {
       wantLikeDraft.want = v;
-      document.getElementById('btn-save-wl').disabled = !(wantLikeDraft.want !== null && wantLikeDraft.like !== null);
+      document.getElementById('btn-save-wl').disabled = false;
     });
     bindSlider('wl-like', 'wl-like-val', (v) => {
       wantLikeDraft.like = v;
-      document.getElementById('btn-save-wl').disabled = !(wantLikeDraft.want !== null && wantLikeDraft.like !== null);
+      document.getElementById('btn-save-wl').disabled = false;
     });
 
     document.addEventListener('click', (e) => {
@@ -3807,6 +3810,13 @@
       e.preventDefault();
       if (!appState) return;
       if (!checkinDraft.sleep || !checkinDraft.emotion || checkinDraft.stress === null || checkinDraft.urge === null || !checkinDraft.outcome) {
+        const missing = [];
+        if (!checkinDraft.sleep) missing.push('sono');
+        if (!checkinDraft.emotion) missing.push('estado');
+        if (checkinDraft.stress === null) missing.push('estresse');
+        if (checkinDraft.urge === null) missing.push('vontade');
+        if (!checkinDraft.outcome) missing.push('resultado do dia');
+        showToast('Falta preencher: ' + missing.join(', ') + '.');
         return;
       }
       const todayKey = getLocalDateKey();
@@ -4095,7 +4105,13 @@
     document.getElementById('btn-urge-help').addEventListener('click', () => openDialog('urgent-help-modal', { allowEscape: true }));
     document.getElementById('btn-urgent-help-close').addEventListener('click', () => closeDialog('urgent-help-modal'));
 
-    document.getElementById('btn-urge-to-2').addEventListener('click', () => setUrgeStep(2));
+    document.getElementById('btn-urge-to-2').addEventListener('click', () => {
+      if (urgeFlow.intensityBefore === null) {
+        showToast('Marque a intensidade (arraste o controle ou toque em Marcar 5).');
+        return;
+      }
+      setUrgeStep(2);
+    });
     document.getElementById('btn-urge-pause').addEventListener('click', () => toggleUrgePause());
     document.getElementById('urge-audio-group').addEventListener('click', (e) => {
       const btn = e.target.closest('[data-audio-mode]');
@@ -4138,7 +4154,17 @@
       });
       updateUrgeSaveButton();
     });
-    document.getElementById('btn-urge-save').addEventListener('click', () => saveUrgeEventRecord(false));
+    document.getElementById('btn-urge-save').addEventListener('click', () => {
+      if (urgeFlow.intensityAfter === null) {
+        showToast('Marque a intensidade agora (ou toque em Marcar 5).');
+        return;
+      }
+      if (!urgeFlow.outcome) {
+        showToast('Escolha o próximo passo antes de salvar.');
+        return;
+      }
+      saveUrgeEventRecord(false);
+    });
     document.getElementById('btn-urge-skip-4').addEventListener('click', () => skipUrgeRegistration());
 
     // Mais: Desfusão ACT
@@ -4159,7 +4185,11 @@
     // Mais: Querer vs. Gostar
     document.getElementById('want-like-form').addEventListener('submit', (e) => {
       e.preventDefault();
-      if (!appState || wantLikeDraft.want === null || wantLikeDraft.like === null) return;
+      if (!appState) return;
+      if (wantLikeDraft.want === null || wantLikeDraft.like === null) {
+        showToast('Marque os dois valores (Querer e Gostar) antes de registrar.');
+        return;
+      }
       appState.wantLikeLogs.push({
         id: makeId('wl'),
         ts: Date.now(),
@@ -4172,7 +4202,7 @@
       document.getElementById('wl-want-val').textContent = '—';
       document.getElementById('wl-like').value = '5';
       document.getElementById('wl-like-val').textContent = '—';
-      document.getElementById('btn-save-wl').disabled = true;
+      document.getElementById('btn-save-wl').disabled = false;
       persistState();
       renderMaisTab();
       showToast('Comparação registrada.');
@@ -4191,7 +4221,7 @@
       // Esconde resultado antigo ao mudar resposta
       document.getElementById('triage-result-box').classList.add('hidden');
       const allAnswered = TRIAGE_QUESTIONS.every((q) => triageAnswers[q.id] !== undefined);
-      document.getElementById('btn-eval-triage').disabled = !allAnswered;
+      document.getElementById('btn-eval-triage').disabled = false;
     });
     document.getElementById('btn-eval-triage').addEventListener('click', () => evaluateTriageEducational());
 
@@ -4387,6 +4417,10 @@
     });
 
     document.getElementById('btn-ob-next-1').addEventListener('click', () => {
+      if (!onboardingDraft.goal) {
+        showToast('Escolha uma opção acima para continuar.');
+        return;
+      }
       document.getElementById('onboarding-step-label').textContent = 'Passo 2 de 3';
       document.getElementById('onboarding-step-1').classList.add('hidden');
       document.getElementById('onboarding-step-2').classList.remove('hidden');
@@ -4467,7 +4501,11 @@
     });
 
     document.getElementById('btn-activate-pact').addEventListener('click', () => {
-      if (!appState || !pactDraftAction) return;
+      if (!appState) return;
+      if (!pactDraftAction) {
+        showToast('Escolha uma ação acima antes de ativar o pacto.');
+        return;
+      }
       const now = Date.now();
       appState.dailyPact = {
         active: true,
@@ -4791,10 +4829,25 @@
     boot();
   }
 
-  // Registro silencioso do Service Worker
+  // Service Worker: apenas no navegador (PWA). No APK nativo (Capacitor), desregistrar e limpar caches antigos.
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
+      if (DeviceBridge.isNative()) {
+        navigator.serviceWorker.getRegistrations().then((regs) => {
+          const hadReg = regs.length > 0;
+          Promise.all(regs.map((r) => r.unregister())).then(() => {
+            if (window.caches && typeof window.caches.keys === 'function') {
+              window.caches.keys().then((keys) => Promise.all(keys.map((k) => window.caches.delete(k)))).catch(() => {});
+            }
+            if (hadReg && navigator.serviceWorker.controller && !sessionStorage.getItem('rc_sw_purged')) {
+              sessionStorage.setItem('rc_sw_purged', '1');
+              window.location.reload();
+            }
+          });
+        }).catch(() => {});
+      } else {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
     });
   }
 })();
