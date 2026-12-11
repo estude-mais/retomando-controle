@@ -28,12 +28,147 @@
   const VALID_URGE_OUTCOMES = ['adiei', 'sai_da_tela', 'usei', 'mais_3_min', 'pulado', 'desconhecido'];
 
   const FRICTION_ITEMS = [
-    { id: 'f1', label: 'Carregar o celular fora do quarto à noite' },
-    { id: 'f2', label: 'Ativar filtro de conteúdo nativo no celular ou DNS' },
-    { id: 'f3', label: 'Remover navegadores extras ou atalhos de acesso rápido' },
-    { id: 'f4', label: 'Definir limite noturno de tela nos aplicativos gatilho' },
-    { id: 'f5', label: 'Manter uma alternativa pronta ao lado da cama (livro ou água)' }
+    {
+      id: 'f1',
+      label: 'Deixar o celular fora do quarto ao dormir (ou longe da cama)',
+      hint: 'Carregue antes de dormir ou ative a proteção de bateria (80% a 85%) para preservar a bateria.',
+      systemAction: 'battery',
+      actionLabel: 'Abrir bateria'
+    },
+    {
+      id: 'f2',
+      label: 'Ativar filtro de conteúdo nativo no celular ou DNS particular',
+      hint: 'Abre as configurações de rede/DNS do aparelho para ativar filtragem.',
+      systemAction: 'dns',
+      actionLabel: 'Abrir DNS / Rede'
+    },
+    {
+      id: 'f3',
+      label: 'Remover navegadores extras ou atalhos de acesso rápido',
+      hint: 'Abre a lista de aplicativos instalados para desinstalar ou desativar.',
+      systemAction: 'apps',
+      actionLabel: 'Abrir aplicativos'
+    },
+    {
+      id: 'f4',
+      label: 'Definir limite noturno de tela nos aplicativos gatilho',
+      hint: 'Abre Bem-estar Digital (Android) ou Tempo de Uso (iOS) para travar horários.',
+      systemAction: 'wellbeing',
+      actionLabel: 'Abrir tempo de tela'
+    },
+    {
+      id: 'f5',
+      label: 'Manter uma alternativa pronta ao lado da cama (livro ou água)',
+      hint: 'Ajuste físico simples para substituir a tela nos últimos 15 minutos do dia.',
+      systemAction: null,
+      actionLabel: null
+    }
   ];
+
+  /* ================= PONTE NATIVA (PRONTO PARA CAPACITOR / APK) ================= */
+  const DeviceBridge = {
+    isNative: function () {
+      return Boolean(
+        window.Capacitor &&
+        typeof window.Capacitor.isNativePlatform === 'function' &&
+        window.Capacitor.isNativePlatform()
+      );
+    },
+    getPlatform: function () {
+      if (window.Capacitor && typeof window.Capacitor.getPlatform === 'function') {
+        return window.Capacitor.getPlatform();
+      }
+      const ua = (navigator.userAgent || '').toLowerCase();
+      if (/android/.test(ua)) return 'android-web';
+      if (/iphone|ipad|ipod/.test(ua)) return 'ios-web';
+      return 'web';
+    },
+    openSystemScreen: async function (actionKey) {
+      const plugins = (window.Capacitor && window.Capacitor.Plugins) ? window.Capacitor.Plugins : {};
+      const nativeSettings = plugins.NativeSettings;
+
+      const androidMap = {
+        battery: 'battery_optimization',
+        dns: 'wireless',
+        apps: 'application_details',
+        wellbeing: 'usage'
+      };
+      const iosMap = {
+        battery: 'battery',
+        dns: 'wifi',
+        apps: 'app',
+        wellbeing: 'screen_time'
+      };
+
+      // 1. Caminho nativo real (APK Android / App iOS via Capacitor)
+      if (this.isNative() && nativeSettings && typeof nativeSettings.open === 'function') {
+        try {
+          await nativeSettings.open({
+            optionAndroid: androidMap[actionKey] || 'application',
+            optionIOS: iosMap[actionKey] || 'app'
+          });
+          return;
+        } catch (_) {
+          // continua para fallback
+        }
+      }
+
+      // 2. Fallback para Android no navegador (Intents padrão do sistema)
+      const plat = this.getPlatform();
+      const fallbackGuides = {
+        battery: 'No aparelho, abra Configurações > Bateria > Proteção de bateria (limite em 80% a 85%).',
+        dns: 'No aparelho, abra Configurações > Rede e internet > DNS particular (ou Ajustes > Tempo de Uso no iPhone).',
+        apps: 'No aparelho, abra Configurações > Aplicativos para desinstalar navegadores ou apps gatilho.',
+        wellbeing: 'No aparelho, abra Configurações > Bem-estar digital (Android) ou Ajustes > Tempo de Uso (iOS).'
+      };
+
+      if (plat === 'android-web') {
+        const intentActions = {
+          battery: 'android.settings.BATTERY_SAVER_SETTINGS',
+          dns: 'android.settings.WIRELESS_SETTINGS',
+          apps: 'android.settings.APPLICATION_SETTINGS',
+          wellbeing: 'android.settings.USAGE_ACCESS_SETTINGS'
+        };
+        const act = intentActions[actionKey];
+        if (act) {
+          try {
+            window.location.href = 'intent:#Intent;action=' + act + ';end';
+          } catch (_) {}
+        }
+      }
+
+      showToast(fallbackGuides[actionKey] || 'Abra as configurações do aparelho para ajustar.');
+    },
+    scheduleSensitiveNotification: async function (sw) {
+      const plugins = (window.Capacitor && window.Capacitor.Plugins) ? window.Capacitor.Plugins : {};
+      const localNotif = plugins.LocalNotifications;
+      if (!this.isNative() || !localNotif) return false;
+      try {
+        await localNotif.cancel({ notifications: [{ id: 1001 }] });
+        if (!sw || !sw.enabled || !TIME_RE.test(sw.start)) return true;
+        const perm = await localNotif.requestPermissions();
+        if (!perm || perm.display !== 'granted') return false;
+        const parts = sw.start.split(':').map(Number);
+        await localNotif.schedule({
+          notifications: [
+            {
+              id: 1001,
+              title: 'Retomando o Controle',
+              body: 'Horário sensível iniciado. Abra para revisar seu plano.',
+              schedule: {
+                on: { hour: parts[0], minute: parts[1] },
+                repeats: true,
+                allowWhileIdle: true
+              }
+            }
+          ]
+        });
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+  };
 
   const OFFSCREEN_ACTIONS = {
     'Cansaço': 'Deixe o aparelho em outro cômodo, lave o rosto com água fria ou deite sem tela.',
@@ -235,8 +370,8 @@
         {
           id: 'sug_1',
           trigger: 'Cansaço',
-          ifText: 'eu deitar com o celular depois das 22h30',
-          thenText: 'deixar o aparelho carregando fora do quarto e ler 5 páginas',
+          ifText: 'eu levar o celular para a cama depois das 22h30',
+          thenText: 'deixar o aparelho fora do quarto (ou longe do alcance) e ler 5 páginas',
           active: false,
           isSuggestion: true
         },
@@ -719,7 +854,7 @@
     if (!meta) return;
     const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
     const isDark = themePref === 'dark' || (themePref === 'auto' && prefersDark);
-    meta.setAttribute('content', isDark ? '#12343B' : '#EDF3F1');
+    meta.setAttribute('content', isDark ? '#0B0D10' : '#F5F6F8');
   }
 
   function applyThemePreference(pref) {
@@ -1293,23 +1428,49 @@
       const li = document.createElement('li');
       li.className = 'plain-list-item';
 
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'btn-choice btn-block';
-      btn.dataset.frictionId = item.id;
-      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
-      btn.style.justifyContent = 'space-between';
+      const topRow = document.createElement('div');
+      topRow.className = 'plain-list-row';
 
-      const lbl = document.createElement('span');
+      const content = document.createElement('div');
+      content.className = 'plain-list-content';
+
+      const lbl = document.createElement('div');
+      lbl.className = 'sub-title';
       lbl.textContent = item.label;
-      const st = document.createElement('span');
-      st.className = 'text-support';
-      st.style.color = active ? 'inherit' : 'var(--texto-suave)';
-      st.textContent = active ? 'Ativo' : 'Desativado';
+      content.appendChild(lbl);
 
-      btn.appendChild(lbl);
-      btn.appendChild(st);
-      li.appendChild(btn);
+      if (item.hint) {
+        const hint = document.createElement('p');
+        hint.className = 'text-support';
+        hint.style.marginBottom = '0';
+        hint.textContent = item.hint;
+        content.appendChild(hint);
+      }
+
+      topRow.appendChild(content);
+      li.appendChild(topRow);
+
+      const actions = document.createElement('div');
+      actions.className = 'btn-group';
+
+      if (item.systemAction && item.actionLabel) {
+        const sysBtn = document.createElement('button');
+        sysBtn.type = 'button';
+        sysBtn.className = 'btn-outline btn-compact';
+        sysBtn.textContent = item.actionLabel;
+        sysBtn.dataset.systemAction = item.systemAction;
+        actions.appendChild(sysBtn);
+      }
+
+      const toggleItemBtn = document.createElement('button');
+      toggleItemBtn.type = 'button';
+      toggleItemBtn.className = 'btn-choice btn-compact';
+      toggleItemBtn.dataset.frictionId = item.id;
+      toggleItemBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      toggleItemBtn.textContent = active ? 'Configurado' : 'Marcar como feito';
+      actions.appendChild(toggleItemBtn);
+
+      li.appendChild(actions);
       fList.appendChild(li);
     });
 
@@ -1320,6 +1481,13 @@
     toggleBtn.textContent = sw.enabled ? 'Lembrete ligado' : 'Lembrete desligado';
     document.getElementById('window-start').value = sw.start;
     document.getElementById('window-end').value = sw.end;
+
+    const bridgeStatus = document.getElementById('device-bridge-status');
+    if (bridgeStatus) {
+      bridgeStatus.textContent = DeviceBridge.isNative()
+        ? 'Modo aplicativo nativo ativo: o horário sensível pode agendar notificação local do sistema.'
+        : 'Rodando no navegador: os atalhos tentam abrir as configurações do aparelho e o lembrete aparece com o app aberto. Na versão APK, as notificações rodam pelo sistema.';
+    }
   }
 
   /* ================= RENDERIZAÇÃO: REGISTRO (MINI-CURVAS E GRÁFICO 14D) ================= */
@@ -2561,6 +2729,12 @@
         return;
       }
 
+      const sysBtn = e.target.closest('[data-system-action]');
+      if (sysBtn) {
+        DeviceBridge.openSystemScreen(sysBtn.dataset.systemAction);
+        return;
+      }
+
       const fricBtn = e.target.closest('[data-friction-id]');
       if (fricBtn) {
         const id = fricBtn.dataset.frictionId;
@@ -2628,6 +2802,7 @@
       if (!appState) return;
       appState.sensitiveWindow.enabled = !appState.sensitiveWindow.enabled;
       persistState();
+      DeviceBridge.scheduleSensitiveNotification(appState.sensitiveWindow);
       renderPlanoTab();
       evaluateSensitiveWindow();
     });
@@ -2643,6 +2818,7 @@
       appState.sensitiveWindow.start = s;
       appState.sensitiveWindow.end = e;
       persistState();
+      DeviceBridge.scheduleSensitiveNotification(appState.sensitiveWindow);
       evaluateSensitiveWindow();
       showToast('Horário salvo.');
     });

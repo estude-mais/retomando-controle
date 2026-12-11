@@ -1,10 +1,10 @@
-/* Service Worker - Retomando o Controle (App Shell Offline-First)
+/* Service Worker - Retomando o Controle (App Shell Offline-First v2)
  * Armazena apenas os arquivos estaticos do app shell.
  * Nao armazena localStorage, dados sensiveis ou backups JSON.
  */
 'use strict';
 
-const CACHE_NAME = 'retomando-shell-v1';
+const CACHE_NAME = 'retomando-shell-v2';
 const APP_SHELL = [
   './',
   './index.html',

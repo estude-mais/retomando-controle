@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none';">
-  <meta name="theme-color" id="meta-theme-color" content="#EDF3F1">
+  <meta name="theme-color" id="meta-theme-color" content="#F5F6F8">
   <meta name="description" content="Ferramenta privada e educativa para observar impulsos e escolher o próximo passo.">
   <title>Retomando o Controle</title>
   <link rel="manifest" href="./manifest.webmanifest">
@@ -12,64 +12,65 @@
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
   <style>
     :root {
-      --azul-profundo: #12343B;
-      --verde-neblina: #EDF3F1;
-      --azul-acao: #2B6672;
-      --terracota-sinal: #B84E39;
+      /* Paleta Rebranding: Obsidiana & Cobalto */
+      --obsidiana: #0B0D10;
+      --alabastro: #F5F6F8;
+      --cobalto: #1E50D4;
+      --carmesim: #C62828;
 
-      --fundo: #EDF3F1;
+      --fundo: #F5F6F8;
       --superficie: #FFFFFF;
-      --superficie-secundaria: #E2ECE9;
-      --texto: #12343B;
-      --texto-suave: #496168;
-      --linha: #CBDAD6;
-      --acao: #2B6672;
-      --sinal: #B84E39;
+      --superficie-secundaria: #ECEEF2;
+      --texto: #111318;
+      --texto-suave: #525B6B;
+      --linha: #DCE0E6;
+      --acao: #1E50D4;
+      --sinal: #C62828;
       --sobre-acao: #FFFFFF;
       --sobre-sinal: #FFFFFF;
-      --sinal-btn: #B84E39;
-      --foco: #2B6672;
+      --sinal-btn: #C62828;
+      --foco: #1E50D4;
 
       --raio-sm: 6px;
       --raio-md: 8px;
       --raio-lg: 10px;
-      --sombra-modal: 0 12px 32px rgba(18, 52, 59, 0.28);
+      --sombra-modal: 0 12px 32px rgba(17, 19, 24, 0.20);
       --fonte-sans: "Atkinson Hyperlegible", "Source Sans 3", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       --fonte-serif-pensamento: Georgia, "Times New Roman", serif;
     }
 
     @media (prefers-color-scheme: dark) {
       :root:not([data-theme="light"]) {
-        --fundo: #12343B;
-        --superficie: #19454D;
-        --superficie-secundaria: #21545D;
-        --texto: #EDF3F1;
-        --texto-suave: #B7C9C7;
-        --linha: #37616A;
-        --acao: #78B9C1;
-        --sinal: #D16A52;
-        --sobre-acao: #12343B;
+        --fundo: #0B0D10;
+        --superficie: #13161B;
+        --superficie-secundaria: #1B2028;
+        --texto: #F1F3F5;
+        --texto-suave: #98A2B3;
+        --linha: #262C36;
+        --acao: #6EA1FF;
+        --sinal: #F26B6B;
+        --sobre-acao: #0B0D10;
         --sobre-sinal: #FFFFFF;
-        --sinal-btn: #B84E39;
-        --foco: #78B9C1;
-        --sombra-modal: 0 16px 40px rgba(0, 0, 0, 0.55);
+        --sinal-btn: #C9302C;
+        --foco: #6EA1FF;
+        --sombra-modal: 0 18px 42px rgba(0, 0, 0, 0.65);
       }
     }
 
     :root[data-theme="dark"] {
-      --fundo: #12343B;
-      --superficie: #19454D;
-      --superficie-secundaria: #21545D;
-      --texto: #EDF3F1;
-      --texto-suave: #B7C9C7;
-      --linha: #37616A;
-      --acao: #78B9C1;
-      --sinal: #D16A52;
-      --sobre-acao: #12343B;
+      --fundo: #0B0D10;
+      --superficie: #13161B;
+      --superficie-secundaria: #1B2028;
+      --texto: #F1F3F5;
+      --texto-suave: #98A2B3;
+      --linha: #262C36;
+      --acao: #6EA1FF;
+      --sinal: #F26B6B;
+      --sobre-acao: #0B0D10;
       --sobre-sinal: #FFFFFF;
-      --sinal-btn: #B84E39;
-      --foco: #78B9C1;
-      --sombra-modal: 0 16px 40px rgba(0, 0, 0, 0.55);
+      --sinal-btn: #C9302C;
+      --foco: #6EA1FF;
+      --sombra-modal: 0 18px 42px rgba(0, 0, 0, 0.65);
     }
 
     *, *::before, *::after {
@@ -91,6 +92,7 @@
       background-color: var(--fundo);
       min-height: 100vh;
       overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
     }
 
     .tabular {
@@ -189,6 +191,7 @@
     .page-title {
       font-size: 22px;
       font-weight: 600;
+      letter-spacing: -0.01em;
       margin-bottom: 6px;
     }
 
@@ -239,7 +242,7 @@
       margin-bottom: 10px;
     }
 
-    /* Superfícies (cards restritos a ações diretas e alertas reais) */
+    /* Superfícies (cards limpos, sem excesso de borda colorida) */
     .card {
       background-color: var(--superficie);
       border: 1px solid var(--linha);
@@ -249,8 +252,8 @@
 
     .card-alert {
       background-color: var(--superficie);
-      border: 1px solid var(--sinal);
-      border-left: 4px solid var(--sinal);
+      border: 1px solid var(--linha);
+      border-left: 3px solid var(--sinal);
       border-radius: var(--raio-md);
       padding: 14px 16px;
       margin-bottom: 16px;
@@ -311,11 +314,11 @@
       text-decoration: none;
       background-color: transparent;
       color: var(--texto);
-      transition: background-color 0.15s ease, border-color 0.15s ease;
+      transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
     }
 
     button:disabled {
-      opacity: 0.48;
+      opacity: 0.45;
       cursor: not-allowed;
     }
 
@@ -323,10 +326,11 @@
       background-color: var(--acao);
       color: var(--sobre-acao);
       border-color: var(--acao);
+      font-weight: 600;
     }
 
     .btn-primary:hover:not(:disabled) {
-      filter: brightness(0.94);
+      filter: brightness(0.93);
     }
 
     .btn-signal {
@@ -337,7 +341,7 @@
     }
 
     .btn-signal:hover:not(:disabled) {
-      filter: brightness(0.94);
+      filter: brightness(0.93);
     }
 
     .btn-outline {
@@ -501,11 +505,6 @@
       color: var(--texto);
       font-size: 12px;
       font-weight: 500;
-    }
-
-    .status-tag-signal {
-      border-color: var(--sinal);
-      color: var(--texto);
     }
 
     /* Resumo compacto */
@@ -678,7 +677,7 @@
       position: fixed;
       inset: 0;
       z-index: 50;
-      background-color: rgba(18, 52, 59, 0.72);
+      background-color: rgba(11, 13, 16, 0.78);
       display: flex;
       align-items: flex-end;
       justify-content: center;
@@ -712,23 +711,23 @@
     #confirm-modal { z-index: 65; }
     #urgent-help-modal { z-index: 65; }
 
-    /* Fluxo de impulso: SEMPRE escuro de baixa luminosidade */
+    /* Fluxo de impulso: SEMPRE escuro OLED de baixa luminosidade */
     #urge-flow-modal {
-      background-color: #12343B;
+      background-color: #0B0D10;
       align-items: stretch;
       padding: 0;
-      --fundo: #12343B;
-      --superficie: #19454D;
-      --superficie-secundaria: #21545D;
-      --texto: #EDF3F1;
-      --texto-suave: #B7C9C7;
-      --linha: #37616A;
-      --acao: #78B9C1;
-      --sinal: #D16A52;
-      --sobre-acao: #12343B;
+      --fundo: #0B0D10;
+      --superficie: #13161B;
+      --superficie-secundaria: #1B2028;
+      --texto: #F1F3F5;
+      --texto-suave: #98A2B3;
+      --linha: #262C36;
+      --acao: #6EA1FF;
+      --sinal: #F26B6B;
+      --sobre-acao: #0B0D10;
       --sobre-sinal: #FFFFFF;
-      --sinal-btn: #B84E39;
-      --foco: #78B9C1;
+      --sinal-btn: #C9302C;
+      --foco: #6EA1FF;
     }
 
     .urge-panel {
@@ -740,8 +739,8 @@
       border: 0;
       border-radius: 0;
       box-shadow: none;
-      background-color: #12343B;
-      color: #EDF3F1;
+      background-color: #0B0D10;
+      color: #F1F3F5;
       display: flex;
       flex-direction: column;
       padding: 16px 18px calc(24px + env(safe-area-inset-bottom, 0px));
@@ -753,7 +752,7 @@
       justify-content: space-between;
       gap: 8px;
       padding-bottom: 12px;
-      border-bottom: 1px solid #37616A;
+      border-bottom: 1px solid #262C36;
       margin-bottom: 18px;
     }
 
@@ -777,7 +776,7 @@
       line-height: 1.1;
       text-align: center;
       font-variant-numeric: tabular-nums;
-      color: #EDF3F1;
+      color: #F1F3F5;
       margin: 8px 0 4px;
     }
 
@@ -785,7 +784,7 @@
       text-align: center;
       font-size: 16px;
       font-weight: 500;
-      color: #78B9C1;
+      color: #6EA1FF;
       min-height: 24px;
       margin-bottom: 10px;
     }
@@ -814,9 +813,9 @@
     }
 
     .toast-message {
-      background-color: var(--azul-profundo);
-      color: var(--verde-neblina);
-      border: 1px solid var(--linha);
+      background-color: #13161B;
+      color: #F1F3F5;
+      border: 1px solid #262C36;
       border-radius: var(--raio-md);
       padding: 12px 16px;
       font-size: 14px;
@@ -894,8 +893,9 @@
     <header class="app-header">
       <div class="app-brand">
         <svg class="brand-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <circle cx="12" cy="12" r="10" stroke="var(--acao)" stroke-width="1.5"/>
-          <path d="M5 12 C7.5 7.5, 10.5 7.5, 12 12 C13.5 16.5, 16.5 16.5, 19 12" stroke="var(--texto)" stroke-width="1.8" stroke-linecap="round"/>
+          <circle cx="12" cy="12" r="10" stroke="var(--linha)" stroke-width="1.5"/>
+          <path d="M5.5 12 C7.8 8, 10.5 8, 12 12 C13.5 16, 16.2 16, 18.5 12" stroke="var(--texto)" stroke-width="1.8" stroke-linecap="round"/>
+          <circle cx="18.5" cy="12" r="1.8" fill="var(--acao)"/>
         </svg>
         <span class="app-title">Retomando o Controle</span>
       </div>
@@ -903,7 +903,7 @@
         <button type="button" id="btn-lock-now" class="btn-outline btn-compact hidden" aria-label="Bloquear aplicativo agora">
           Bloquear
         </button>
-        <button type="button" id="btn-quick-exit" class="btn-signal-outline btn-compact">
+        <button type="button" id="btn-quick-exit" class="btn-outline btn-compact">
           Saída rápida
         </button>
       </div>
@@ -933,7 +933,7 @@
 
       <!-- Aviso de arquivo local file:// -->
       <div id="file-protocol-notice" class="card-notice hidden">
-        <p class="text-support">Você abriu este aplicativo como arquivo local. Mover o arquivo de pasta pode fazer o navegador perder seus registros. Prefira usar pelo endereço HTTPS instalado.</p>
+        <p class="text-support">Você abriu este aplicativo como arquivo local. Mover o arquivo de pasta pode fazer o navegador perder seus registros. Prefira usar instalado como aplicativo ou pelo endereço HTTPS.</p>
       </div>
 
       <!-- ================= ABA 1: HOJE ================= -->
@@ -1042,7 +1042,7 @@
       <!-- ================= ABA 2: PLANO ================= -->
       <section id="tab-plano" data-tab-panel="plano" class="hidden">
         <h1 class="page-title">Que plano você quer preparar?</h1>
-        <p class="text-muted">Decida antes o que fazer quando a vontade aparecer e torne o acesso menos automático.</p>
+        <p class="text-muted">Decida antes o que fazer quando a vontade aparecer e configure barreiras reais no aparelho.</p>
 
         <section class="section-block">
           <div class="section-head">
@@ -1064,11 +1064,11 @@
             </div>
             <div class="field">
               <label class="field-label" for="plan-if">Se acontecer...</label>
-              <input type="text" id="plan-if" maxlength="160" placeholder="Ex.: eu deitar com o celular depois das 22h30">
+              <input type="text" id="plan-if" maxlength="160" placeholder="Ex.: eu levar o celular para a cama depois das 22h30">
             </div>
             <div class="field">
               <label class="field-label" for="plan-then">Então eu vou...</label>
-              <input type="text" id="plan-then" maxlength="160" placeholder="Ex.: deixar o celular carregando fora do quarto e ler 5 páginas">
+              <input type="text" id="plan-then" maxlength="160" placeholder="Ex.: deixar o celular fora do quarto e ler 5 páginas">
             </div>
             <button type="submit" class="btn-primary">Adicionar plano</button>
           </form>
@@ -1076,18 +1076,19 @@
 
         <section class="section-block">
           <div class="section-head">
-            <h2 class="section-title">Ajustes no ambiente</h2>
+            <h2 class="section-title">Ajustes no aparelho e ambiente</h2>
             <span id="friction-counter" class="text-support tabular">0 de 5 ativos</span>
           </div>
-          <p class="text-muted">Colocar de 20 a 60 segundos de atrito torna o piloto automático menos fácil e abre espaço para uma escolha.</p>
+          <p class="text-muted">Colocar de 20 a 60 segundos de atrito torna o piloto automático menos fácil. Use os atalhos abaixo para abrir as telas do aparelho e marque o que já configurou.</p>
           <ul id="friction-list" class="plain-list"></ul>
 
           <details class="plain-details section-block">
-            <summary>Como configurar bloqueios nativos no celular e no roteador</summary>
+            <summary>Guia rápido de bloqueios nativos e proteção de bateria</summary>
             <div class="details-body text-muted">
               <p><strong>iPhone (iOS):</strong> abra Ajustes &gt; Tempo de Uso &gt; Conteúdo e Privacidade &gt; Restrições de Conteúdo &gt; Conteúdo da Web &gt; Limitar sites adultos. Para evitar desativar no impulso, peça a alguém de confiança para definir o código do Tempo de Uso.</p>
               <p><strong>Android:</strong> abra Configurações &gt; Rede e internet &gt; DNS particular e configure um DNS com filtro familiar (como CleanBrowsing Family ou Cloudflare 1.1.1.3). Use também o Bem-estar digital para limitar navegadores à noite.</p>
               <p><strong>Roteador Wi-Fi:</strong> nas configurações de DNS do roteador doméstico, defina um DNS com filtragem para cobrir todos os aparelhos da casa.</p>
+              <p><strong>Celular longe da cama e bateria:</strong> o foco é tirar o aparelho do alcance da mão, não deixá-lo na tomada a noite inteira. Carregue antes de dormir ou ative a proteção de bateria (limite em 80% a 85%) nas configurações do aparelho.</p>
               <p class="text-support">Filtros por DNS e restrições nativas não bloqueiam tudo, especialmente conteúdo sugestivo dentro de redes sociais, mas aumentam o tempo para decidir.</p>
             </div>
           </details>
@@ -1095,7 +1096,7 @@
 
         <section class="section-block">
           <h2 class="section-title">Horário de maior vulnerabilidade</h2>
-          <p class="text-muted">Ative se quiser ver um lembrete discreto na tela Hoje durante a sua faixa mais difícil.</p>
+          <p class="text-muted">Ative para exibir um lembrete na tela Hoje (e agendar notificação do sistema na versão instalada como aplicativo) durante a sua faixa mais difícil.</p>
           <div class="field">
             <button type="button" id="btn-toggle-window" class="btn-choice" aria-pressed="false">Lembrete desligado</button>
           </div>
@@ -1110,6 +1111,7 @@
             </div>
           </div>
           <button type="button" id="btn-save-window" class="btn-outline">Salvar horário</button>
+          <p id="device-bridge-status" class="text-support" style="margin-top: 8px;"></p>
         </section>
       </section>
 
@@ -1171,7 +1173,7 @@
             </div>
             <div class="field">
               <label class="field-label" for="lapse-adjustment">Um ajuste concreto para as próximas 24 horas</label>
-              <input type="text" id="lapse-adjustment" maxlength="160" placeholder="Ex.: carregar o celular na sala hoje à noite">
+              <input type="text" id="lapse-adjustment" maxlength="160" placeholder="Ex.: deixar o celular fora do quarto antes de deitar">
             </div>
             <button type="submit" class="btn-primary">Salvar revisão</button>
           </form>
@@ -1443,12 +1445,12 @@
     </nav>
   </div>
 
-  <!-- ================= MODAL: FLUXO DE IMPULSO (SEMPRE ESCURO) ================= -->
+  <!-- ================= MODAL: FLUXO DE IMPULSO (SEMPRE ESCURO OLED) ================= -->
   <div id="urge-flow-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="urge-dialog-title">
     <div class="modal-panel urge-panel">
       <div class="urge-header">
         <div class="urge-step-meta">
-          <h2 id="urge-dialog-title" class="sub-title" style="color: #EDF3F1;">Travessia de impulso</h2>
+          <h2 id="urge-dialog-title" class="sub-title" style="color: #F1F3F5;">Travessia de impulso</h2>
           <span id="urge-step-indicator" class="text-support">Passo 1 de 4</span>
         </div>
         <div class="header-actions">
@@ -1460,7 +1462,7 @@
       <!-- Passo 1 de 4 -->
       <div id="urge-step-1" class="urge-body">
         <div>
-          <h3 class="page-title" style="color: #EDF3F1;">Marque a intensidade agora</h3>
+          <h3 class="page-title" style="color: #F1F3F5;">Marque a intensidade agora</h3>
           <p class="text-muted">Feche a aba ou bloqueie a tela de onde veio. Afaste o aparelho do corpo e levante-se.</p>
 
           <div class="field" style="margin-top: 24px;">
@@ -1480,7 +1482,7 @@
       <!-- Passo 2 de 4 -->
       <div id="urge-step-2" class="urge-body hidden">
         <div>
-          <h3 class="page-title" style="color: #EDF3F1;">Fique aqui por 3 minutos</h3>
+          <h3 class="page-title" style="color: #F1F3F5;">Fique aqui por 3 minutos</h3>
           <p class="text-muted">Respirar devagar, com expiração mais longa, ajuda muita gente a se acalmar.</p>
 
           <div id="urge-timer-text" class="urge-timer-display" aria-live="off">03:00</div>
@@ -1489,8 +1491,8 @@
 
           <div class="wave-container">
             <svg class="wave-svg" viewBox="0 0 320 96" fill="none" aria-hidden="true">
-              <line x1="0" y1="48" x2="320" y2="48" stroke="#37616A" stroke-width="1"/>
-              <path id="urge-wave-path" d="M 0 48 Q 80 48 160 48 T 320 48" stroke="#78B9C1" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+              <line x1="0" y1="48" x2="320" y2="48" stroke="#262C36" stroke-width="1"/>
+              <path id="urge-wave-path" d="M 0 48 Q 80 48 160 48 T 320 48" stroke="#6EA1FF" stroke-width="2.5" stroke-linecap="round" fill="none"/>
             </svg>
           </div>
 
@@ -1508,7 +1510,7 @@
       <!-- Passo 3 de 4 -->
       <div id="urge-step-3" class="urge-body hidden">
         <div>
-          <h3 class="page-title" style="color: #EDF3F1;">O que estava acontecendo?</h3>
+          <h3 class="page-title" style="color: #F1F3F5;">O que estava acontecendo?</h3>
           <div class="field" style="margin-top: 14px;">
             <span class="field-label" id="lbl-urge-trigger">Gatilho principal</span>
             <div class="btn-group" role="group" aria-labelledby="lbl-urge-trigger" id="urge-trigger-group">
@@ -1537,7 +1539,7 @@
       <!-- Passo 4 de 4 -->
       <div id="urge-step-4" class="urge-body hidden">
         <div>
-          <h3 class="page-title" style="color: #EDF3F1;">O que mudou?</h3>
+          <h3 class="page-title" style="color: #F1F3F5;">O que mudou?</h3>
 
           <div class="field" style="margin-top: 16px;">
             <label class="field-label" for="urge-intensity-after">Intensidade agora (0 a 10)</label>
