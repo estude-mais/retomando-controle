@@ -1,0 +1,1676 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none';">
+  <meta name="theme-color" id="meta-theme-color" content="#EDF3F1">
+  <meta name="description" content="Ferramenta privada e educativa para observar impulsos e escolher o próximo passo.">
+  <title>Retomando o Controle</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <style>
+    :root {
+      --azul-profundo: #12343B;
+      --verde-neblina: #EDF3F1;
+      --azul-acao: #2B6672;
+      --terracota-sinal: #B84E39;
+
+      --fundo: #EDF3F1;
+      --superficie: #FFFFFF;
+      --superficie-secundaria: #E2ECE9;
+      --texto: #12343B;
+      --texto-suave: #496168;
+      --linha: #CBDAD6;
+      --acao: #2B6672;
+      --sinal: #B84E39;
+      --sobre-acao: #FFFFFF;
+      --sobre-sinal: #FFFFFF;
+      --sinal-btn: #B84E39;
+      --foco: #2B6672;
+
+      --raio-sm: 6px;
+      --raio-md: 8px;
+      --raio-lg: 10px;
+      --sombra-modal: 0 12px 32px rgba(18, 52, 59, 0.28);
+      --fonte-sans: "Atkinson Hyperlegible", "Source Sans 3", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --fonte-serif-pensamento: Georgia, "Times New Roman", serif;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --fundo: #12343B;
+        --superficie: #19454D;
+        --superficie-secundaria: #21545D;
+        --texto: #EDF3F1;
+        --texto-suave: #B7C9C7;
+        --linha: #37616A;
+        --acao: #78B9C1;
+        --sinal: #D16A52;
+        --sobre-acao: #12343B;
+        --sobre-sinal: #FFFFFF;
+        --sinal-btn: #B84E39;
+        --foco: #78B9C1;
+        --sombra-modal: 0 16px 40px rgba(0, 0, 0, 0.55);
+      }
+    }
+
+    :root[data-theme="dark"] {
+      --fundo: #12343B;
+      --superficie: #19454D;
+      --superficie-secundaria: #21545D;
+      --texto: #EDF3F1;
+      --texto-suave: #B7C9C7;
+      --linha: #37616A;
+      --acao: #78B9C1;
+      --sinal: #D16A52;
+      --sobre-acao: #12343B;
+      --sobre-sinal: #FFFFFF;
+      --sinal-btn: #B84E39;
+      --foco: #78B9C1;
+      --sombra-modal: 0 16px 40px rgba(0, 0, 0, 0.55);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      font-size: 16px;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--fonte-sans);
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--texto);
+      background-color: var(--fundo);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--foco);
+      outline-offset: 2px;
+    }
+
+    /* Layout principal */
+    .app-shell {
+      max-width: 720px;
+      margin: 0 auto;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background-color: var(--fundo);
+      border-bottom: 1px solid var(--linha);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .app-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 24px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+
+    .app-title {
+      font-size: 16px;
+      font-weight: 600;
+      margin: 0;
+      color: var(--texto);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .app-main {
+      flex: 1;
+      padding: 20px 16px 32px;
+      width: 100%;
+    }
+
+    /* Tipografia */
+    h1, h2, h3, h4 {
+      font-family: var(--fonte-sans);
+      margin: 0;
+      color: var(--texto);
+      font-weight: 600;
+      line-height: 1.3;
+    }
+
+    .page-title {
+      font-size: 22px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .section-title {
+      font-size: 17px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .sub-title {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    p {
+      margin: 0 0 12px;
+    }
+
+    p:last-child {
+      margin-bottom: 0;
+    }
+
+    .text-muted {
+      color: var(--texto-suave);
+      font-size: 14px;
+    }
+
+    .text-support {
+      color: var(--texto-suave);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .section-block {
+      margin-top: 28px;
+    }
+
+    .section-block:first-child {
+      margin-top: 0;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    /* Superfícies (cards restritos a ações diretas e alertas reais) */
+    .card {
+      background-color: var(--superficie);
+      border: 1px solid var(--linha);
+      border-radius: var(--raio-lg);
+      padding: 16px;
+    }
+
+    .card-alert {
+      background-color: var(--superficie);
+      border: 1px solid var(--sinal);
+      border-left: 4px solid var(--sinal);
+      border-radius: var(--raio-md);
+      padding: 14px 16px;
+      margin-bottom: 16px;
+    }
+
+    .card-notice {
+      background-color: var(--superficie-secundaria);
+      border: 1px solid var(--linha);
+      border-radius: var(--raio-md);
+      padding: 14px 16px;
+      margin-bottom: 16px;
+    }
+
+    /* Listas simples separadas por filete de 1px */
+    .plain-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      border-top: 1px solid var(--linha);
+    }
+
+    .plain-list-item {
+      border-bottom: 1px solid var(--linha);
+      padding: 14px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .plain-list-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .plain-list-content {
+      min-width: 0;
+      flex: 1;
+    }
+
+    /* Botões retangulares (>= 44px altura) */
+    button, .btn {
+      font-family: var(--fonte-sans);
+      font-size: 15px;
+      font-weight: 500;
+      line-height: 1.25;
+      min-height: 44px;
+      min-width: 44px;
+      padding: 10px 16px;
+      border-radius: var(--raio-md);
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-decoration: none;
+      background-color: transparent;
+      color: var(--texto);
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    button:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background-color: var(--acao);
+      color: var(--sobre-acao);
+      border-color: var(--acao);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      filter: brightness(0.94);
+    }
+
+    .btn-signal {
+      background-color: var(--sinal-btn);
+      color: var(--sobre-sinal);
+      border-color: var(--sinal-btn);
+      font-weight: 600;
+    }
+
+    .btn-signal:hover:not(:disabled) {
+      filter: brightness(0.94);
+    }
+
+    .btn-outline {
+      background-color: var(--superficie);
+      color: var(--texto);
+      border-color: var(--linha);
+    }
+
+    .btn-outline:hover:not(:disabled) {
+      background-color: var(--superficie-secundaria);
+    }
+
+    .btn-signal-outline {
+      background-color: transparent;
+      color: var(--texto);
+      border-color: var(--sinal);
+    }
+
+    .btn-signal-outline:hover:not(:disabled) {
+      background-color: var(--superficie-secundaria);
+    }
+
+    .btn-ghost {
+      background-color: transparent;
+      color: var(--texto-suave);
+      border-color: transparent;
+      padding: 8px 12px;
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      color: var(--texto);
+      background-color: var(--superficie-secundaria);
+    }
+
+    .btn-compact {
+      min-height: 44px;
+      padding: 8px 12px;
+      font-size: 14px;
+    }
+
+    .btn-block {
+      width: 100%;
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn-choice {
+      background-color: var(--superficie);
+      color: var(--texto);
+      border: 1px solid var(--linha);
+      border-radius: var(--raio-sm);
+      padding: 10px 14px;
+      min-height: 44px;
+      font-size: 14px;
+      font-weight: 500;
+      text-align: left;
+    }
+
+    .btn-choice[aria-pressed="true"] {
+      background-color: var(--acao);
+      color: var(--sobre-acao);
+      border-color: var(--acao);
+      font-weight: 600;
+    }
+
+    /* Botão principal de impulso na tela Hoje */
+    .urge-cta-main {
+      width: 100%;
+      min-height: 54px;
+      font-size: 16px;
+      font-weight: 600;
+      margin: 14px 0 20px;
+      justify-content: space-between;
+      padding: 14px 18px;
+    }
+
+    /* Campos de formulário */
+    .field {
+      margin-bottom: 16px;
+    }
+
+    .field:last-child {
+      margin-bottom: 0;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--texto);
+      margin-bottom: 6px;
+    }
+
+    input[type="text"],
+    input[type="password"],
+    input[type="time"],
+    select,
+    textarea {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 12px;
+      font-family: var(--fonte-sans);
+      font-size: 15px;
+      color: var(--texto);
+      background-color: var(--superficie);
+      border: 1px solid var(--linha);
+      border-radius: var(--raio-sm);
+    }
+
+    textarea {
+      min-height: 84px;
+      resize: vertical;
+      line-height: 1.45;
+    }
+
+    /* Sliders acessíveis */
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 6px;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      height: 44px;
+      accent-color: var(--acao);
+      cursor: pointer;
+      margin: 0;
+    }
+
+    .slider-readout {
+      min-width: 58px;
+      text-align: right;
+      font-size: 16px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--texto);
+    }
+
+    .slider-scale {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--texto-suave);
+      margin-top: 2px;
+    }
+
+    /* Status discreto (somente para status real) */
+    .status-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 8px;
+      border-radius: var(--raio-sm);
+      border: 1px solid var(--linha);
+      background-color: var(--superficie-secundaria);
+      color: var(--texto);
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .status-tag-signal {
+      border-color: var(--sinal);
+      color: var(--texto);
+    }
+
+    /* Resumo compacto */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      border-top: 1px solid var(--linha);
+      border-bottom: 1px solid var(--linha);
+      padding: 14px 0;
+      margin: 16px 0;
+    }
+
+    .summary-item-label {
+      font-size: 12px;
+      color: var(--texto-suave);
+      display: block;
+    }
+
+    .summary-item-value {
+      font-size: 18px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--texto);
+      display: block;
+      margin-top: 2px;
+    }
+
+    /* Mini-curva SVG no Registro */
+    .mini-curve-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 4px;
+      width: 100%;
+    }
+
+    .mini-curve-svg {
+      width: 120px;
+      max-width: 42%;
+      height: 36px;
+      flex-shrink: 0;
+      display: block;
+    }
+
+    /* Gráfico 14 dias responsivo */
+    .chart-wrap {
+      width: 100%;
+      overflow: hidden;
+      padding: 8px 0 4px;
+    }
+
+    .chart-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 12px;
+      color: var(--texto-suave);
+      margin-top: 8px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-swatch {
+      width: 12px;
+      height: 3px;
+      display: inline-block;
+      border-radius: 2px;
+    }
+
+    /* Frase de desfusão (única exceção serifada) */
+    .defusion-quote {
+      font-family: var(--fonte-serif-pensamento);
+      font-size: 17px;
+      line-height: 1.5;
+      color: var(--texto);
+      padding: 12px 14px;
+      border-left: 3px solid var(--acao);
+      background-color: var(--superficie-secundaria);
+      border-radius: 0 var(--raio-sm) var(--raio-sm) 0;
+      margin: 12px 0;
+    }
+
+    /* Navegação inferior fixa (4 abas) */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 30;
+      background-color: var(--superficie);
+      border-top: 1px solid var(--linha);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    .bottom-nav-inner {
+      max-width: 720px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .nav-btn {
+      min-height: 58px;
+      border: 0;
+      border-top: 2px solid transparent;
+      border-radius: 0;
+      background: transparent;
+      color: var(--texto-suave);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 6px 4px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .nav-btn[aria-current="page"] {
+      color: var(--acao);
+      border-top-color: var(--acao);
+      font-weight: 600;
+    }
+
+    .nav-btn svg {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+    }
+
+    /* Botão flutuante discreto fora da aba Hoje */
+    .floating-urge-bar {
+      position: fixed;
+      bottom: calc(66px + env(safe-area-inset-bottom, 0px));
+      left: 0;
+      right: 0;
+      z-index: 25;
+      pointer-events: none;
+      padding: 0 16px;
+    }
+
+    .floating-urge-inner {
+      max-width: 720px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .floating-urge-btn {
+      pointer-events: auto;
+      min-height: 44px;
+      padding: 10px 16px;
+      font-size: 14px;
+      box-shadow: var(--sombra-modal);
+    }
+
+    /* Modais e Overlays */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background-color: rgba(18, 52, 59, 0.72);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 12px;
+      overflow-y: auto;
+    }
+
+    @media (min-width: 560px) {
+      .modal-backdrop {
+        align-items: center;
+        padding: 24px;
+      }
+    }
+
+    .modal-panel {
+      width: 100%;
+      max-width: 480px;
+      max-height: calc(100dvh - 24px);
+      overflow-y: auto;
+      background-color: var(--superficie);
+      color: var(--texto);
+      border: 1px solid var(--linha);
+      border-radius: var(--raio-lg);
+      padding: 20px;
+      box-shadow: var(--sombra-modal);
+    }
+
+    #pin-unlock-modal { z-index: 60; }
+    #onboarding-modal { z-index: 62; }
+    #urge-flow-modal { z-index: 64; }
+    #confirm-modal { z-index: 65; }
+    #urgent-help-modal { z-index: 65; }
+
+    /* Fluxo de impulso: SEMPRE escuro de baixa luminosidade */
+    #urge-flow-modal {
+      background-color: #12343B;
+      align-items: stretch;
+      padding: 0;
+      --fundo: #12343B;
+      --superficie: #19454D;
+      --superficie-secundaria: #21545D;
+      --texto: #EDF3F1;
+      --texto-suave: #B7C9C7;
+      --linha: #37616A;
+      --acao: #78B9C1;
+      --sinal: #D16A52;
+      --sobre-acao: #12343B;
+      --sobre-sinal: #FFFFFF;
+      --sinal-btn: #B84E39;
+      --foco: #78B9C1;
+    }
+
+    .urge-panel {
+      width: 100%;
+      max-width: 520px;
+      margin: 0 auto;
+      min-height: 100dvh;
+      max-height: none;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+      background-color: #12343B;
+      color: #EDF3F1;
+      display: flex;
+      flex-direction: column;
+      padding: 16px 18px calc(24px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .urge-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #37616A;
+      margin-bottom: 18px;
+    }
+
+    .urge-step-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .urge-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .urge-timer-display {
+      font-size: 48px;
+      font-weight: 300;
+      line-height: 1.1;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+      color: #EDF3F1;
+      margin: 8px 0 4px;
+    }
+
+    .urge-breath-cue {
+      text-align: center;
+      font-size: 16px;
+      font-weight: 500;
+      color: #78B9C1;
+      min-height: 24px;
+      margin-bottom: 10px;
+    }
+
+    .wave-container {
+      width: 100%;
+      padding: 8px 0;
+    }
+
+    .wave-svg {
+      width: 100%;
+      height: 96px;
+      display: block;
+    }
+
+    /* Toast acessível permanente no DOM */
+    .toast-region {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 70;
+      width: calc(100% - 32px);
+      max-width: 440px;
+      pointer-events: none;
+    }
+
+    .toast-message {
+      background-color: var(--azul-profundo);
+      color: var(--verde-neblina);
+      border: 1px solid var(--linha);
+      border-radius: var(--raio-md);
+      padding: 12px 16px;
+      font-size: 14px;
+      box-shadow: var(--sombra-modal);
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    .toast-message.visible {
+      opacity: 1;
+    }
+
+    /* Detalhes expansíveis em Mais */
+    details.plain-details {
+      border-bottom: 1px solid var(--linha);
+    }
+
+    details.plain-details summary {
+      list-style: none;
+      min-height: 48px;
+      padding: 12px 0;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-weight: 600;
+      font-size: 15px;
+      color: var(--texto);
+    }
+
+    details.plain-details summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .details-body {
+      padding: 4px 0 18px;
+    }
+
+    /* Grid responsivo para 320px-390px */
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 350px) {
+      .two-col {
+        grid-template-columns: 1fr;
+      }
+      .summary-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Região de toast permanente para leitores de tela -->
+  <div class="toast-region" aria-live="polite" aria-atomic="true">
+    <div id="app-toast" class="toast-message"></div>
+  </div>
+
+  <div id="app-root" class="app-shell">
+    <header class="app-header">
+      <div class="app-brand">
+        <svg class="brand-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="10" stroke="var(--acao)" stroke-width="1.5"/>
+          <path d="M5 12 C7.5 7.5, 10.5 7.5, 12 12 C13.5 16.5, 16.5 16.5, 19 12" stroke="var(--texto)" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+        <span class="app-title">Retomando o Controle</span>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="btn-lock-now" class="btn-outline btn-compact hidden" aria-label="Bloquear aplicativo agora">
+          Bloquear
+        </button>
+        <button type="button" id="btn-quick-exit" class="btn-signal-outline btn-compact">
+          Saída rápida
+        </button>
+      </div>
+    </header>
+
+    <main class="app-main">
+      <!-- Aviso de recuperação de dados corrompidos -->
+      <section id="recovery-banner" class="card-alert hidden" aria-live="assertive">
+        <h2 class="sub-title">Não foi possível ler os registros salvos</h2>
+        <p id="recovery-banner-text" class="text-muted">Os dados atuais estão protegidos contra sobrescrita até você escolher o próximo passo.</p>
+        <div class="btn-group">
+          <button type="button" id="btn-download-corrupted" class="btn-outline btn-compact">Baixar cópia antiga</button>
+          <button type="button" id="btn-recovery-import" class="btn-outline btn-compact">Importar backup</button>
+          <button type="button" id="btn-recovery-reset" class="btn-signal btn-compact">Começar do zero</button>
+        </div>
+      </section>
+
+      <!-- Aviso de itens descartados no carregamento tolerante -->
+      <section id="discarded-banner" class="card-alert hidden" aria-live="polite">
+        <h2 class="sub-title">Alguns registros inválidos foram ignorados</h2>
+        <p id="discarded-banner-text" class="text-muted"></p>
+        <div class="btn-group">
+          <button type="button" id="btn-download-discarded" class="btn-outline btn-compact">Baixar cópia bruta</button>
+          <button type="button" id="btn-dismiss-discarded" class="btn-ghost btn-compact">Dispensar</button>
+        </div>
+      </section>
+
+      <!-- Aviso de arquivo local file:// -->
+      <div id="file-protocol-notice" class="card-notice hidden">
+        <p class="text-support">Você abriu este aplicativo como arquivo local. Mover o arquivo de pasta pode fazer o navegador perder seus registros. Prefira usar pelo endereço HTTPS instalado.</p>
+      </div>
+
+      <!-- ================= ABA 1: HOJE ================= -->
+      <section id="tab-hoje" data-tab-panel="hoje">
+        <h1 id="hoje-greeting" class="page-title">Como você está agora?</h1>
+        <p id="hoje-goal-line" class="text-muted"></p>
+
+        <button type="button" id="btn-urge-main" class="btn-signal urge-cta-main">
+          <span>Estou com vontade agora</span>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+
+        <!-- Lembrete de janela sensível (aparece só quando ativo e dentro do horário) -->
+        <div id="sensitive-window-banner" class="card-alert hidden">
+          <h2 class="sub-title">Horário sensível ativo</h2>
+          <p id="sensitive-window-text" class="text-muted"></p>
+          <div id="sensitive-window-plan-box" class="btn-group"></div>
+        </div>
+
+        <!-- Cartão neutro pós-uso -->
+        <div id="post-use-banner" class="card-notice hidden">
+          <h2 class="sub-title">Quer entender o que aconteceu?</h2>
+          <p class="text-muted">Você pode registrar os gatilhos nas próximas 24 horas para ajustar seu plano sem se culpar.</p>
+          <div class="btn-group">
+            <button type="button" id="btn-open-24h-from-hoje" class="btn-primary btn-compact">Fazer revisão de 24h</button>
+            <button type="button" id="btn-dismiss-post-use" class="btn-ghost btn-compact">Agora não</button>
+          </div>
+        </div>
+
+        <!-- Resumo enxuto -->
+        <div id="hoje-summary-area"></div>
+
+        <!-- Síntese semanal breve (aparece com >= 5 eventos) -->
+        <div id="hoje-weekly-brief" class="card-notice hidden">
+          <h2 class="sub-title">O que seus registros mostram</h2>
+          <p id="hoje-weekly-brief-text" class="text-muted"></p>
+        </div>
+
+        <!-- Card de Check-in diário -->
+        <section class="section-block">
+          <div class="card">
+            <div class="section-head">
+              <h2 class="section-title">Como foi seu dia?</h2>
+              <span id="checkin-today-status" class="text-support"></span>
+            </div>
+
+            <form id="checkin-form" novalidate>
+              <div class="field">
+                <span class="field-label" id="lbl-sleep">Sono da última noite</span>
+                <div class="btn-group" role="group" aria-labelledby="lbl-sleep" data-choice-group="sleep">
+                  <button type="button" class="btn-choice" data-choice-val="Bom" aria-pressed="false">Bom</button>
+                  <button type="button" class="btn-choice" data-choice-val="Regular" aria-pressed="false">Regular</button>
+                  <button type="button" class="btn-choice" data-choice-val="Ruim" aria-pressed="false">Ruim</button>
+                </div>
+              </div>
+
+              <div class="field">
+                <span class="field-label" id="lbl-emotion">Estado predominante</span>
+                <div class="btn-group" role="group" aria-labelledby="lbl-emotion" data-choice-group="emotion">
+                  <button type="button" class="btn-choice" data-choice-val="Cansaço" aria-pressed="false">Cansaço</button>
+                  <button type="button" class="btn-choice" data-choice-val="Estresse" aria-pressed="false">Estresse</button>
+                  <button type="button" class="btn-choice" data-choice-val="Solidão ou tédio" aria-pressed="false">Solidão ou tédio</button>
+                  <button type="button" class="btn-choice" data-choice-val="Ansiedade" aria-pressed="false">Ansiedade</button>
+                  <button type="button" class="btn-choice" data-choice-val="Estável" aria-pressed="false">Estável</button>
+                </div>
+              </div>
+
+              <div class="field">
+                <label class="field-label" for="checkin-stress">Nível de estresse (0 a 10)</label>
+                <div class="slider-row">
+                  <input type="range" id="checkin-stress" min="0" max="10" step="1" value="5" aria-describedby="checkin-stress-val">
+                  <button type="button" class="btn-outline btn-compact" data-set-five="checkin-stress">Marcar 5</button>
+                  <span id="checkin-stress-val" class="slider-readout">—</span>
+                </div>
+                <div class="slider-scale"><span>0 baixo</span><span>10 alto</span></div>
+              </div>
+
+              <div class="field">
+                <label class="field-label" for="checkin-urge">Maior vontade hoje (0 a 10)</label>
+                <div class="slider-row">
+                  <input type="range" id="checkin-urge" min="0" max="10" step="1" value="5" aria-describedby="checkin-urge-val">
+                  <button type="button" class="btn-outline btn-compact" data-set-five="checkin-urge">Marcar 5</button>
+                  <span id="checkin-urge-val" class="slider-readout">—</span>
+                </div>
+                <div class="slider-scale"><span>0 nenhuma</span><span>10 muito alta</span></div>
+              </div>
+
+              <div class="field">
+                <span class="field-label" id="lbl-day-outcome">Resultado do dia</span>
+                <div id="checkin-outcome-group" class="btn-group" role="group" aria-labelledby="lbl-day-outcome" data-choice-group="outcome"></div>
+              </div>
+
+              <button type="submit" id="btn-save-checkin" class="btn-primary btn-block" disabled>Salvar check-in</button>
+            </form>
+
+            <div id="checkin-action-suggestion" class="section-block hidden">
+              <h3 class="sub-title">Ação prática para agora</h3>
+              <p id="checkin-action-text" class="text-muted"></p>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <!-- ================= ABA 2: PLANO ================= -->
+      <section id="tab-plano" data-tab-panel="plano" class="hidden">
+        <h1 class="page-title">Que plano você quer preparar?</h1>
+        <p class="text-muted">Decida antes o que fazer quando a vontade aparecer e torne o acesso menos automático.</p>
+
+        <section class="section-block">
+          <div class="section-head">
+            <h2 class="section-title">Seus planos Se-Então</h2>
+          </div>
+          <ul id="plans-list" class="plain-list"></ul>
+
+          <form id="plan-form" class="section-block" novalidate>
+            <h3 class="sub-title">Criar novo plano</h3>
+            <div class="field">
+              <label class="field-label" for="plan-trigger-select">Gatilho principal</label>
+              <select id="plan-trigger-select">
+                <option value="Cansaço">Cansaço</option>
+                <option value="Estresse">Estresse</option>
+                <option value="Solidão ou tédio">Solidão ou tédio</option>
+                <option value="Ansiedade">Ansiedade</option>
+                <option value="Outro">Outro</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="field-label" for="plan-if">Se acontecer...</label>
+              <input type="text" id="plan-if" maxlength="160" placeholder="Ex.: eu deitar com o celular depois das 22h30">
+            </div>
+            <div class="field">
+              <label class="field-label" for="plan-then">Então eu vou...</label>
+              <input type="text" id="plan-then" maxlength="160" placeholder="Ex.: deixar o celular carregando fora do quarto e ler 5 páginas">
+            </div>
+            <button type="submit" class="btn-primary">Adicionar plano</button>
+          </form>
+        </section>
+
+        <section class="section-block">
+          <div class="section-head">
+            <h2 class="section-title">Ajustes no ambiente</h2>
+            <span id="friction-counter" class="text-support tabular">0 de 5 ativos</span>
+          </div>
+          <p class="text-muted">Colocar de 20 a 60 segundos de atrito torna o piloto automático menos fácil e abre espaço para uma escolha.</p>
+          <ul id="friction-list" class="plain-list"></ul>
+
+          <details class="plain-details section-block">
+            <summary>Como configurar bloqueios nativos no celular e no roteador</summary>
+            <div class="details-body text-muted">
+              <p><strong>iPhone (iOS):</strong> abra Ajustes &gt; Tempo de Uso &gt; Conteúdo e Privacidade &gt; Restrições de Conteúdo &gt; Conteúdo da Web &gt; Limitar sites adultos. Para evitar desativar no impulso, peça a alguém de confiança para definir o código do Tempo de Uso.</p>
+              <p><strong>Android:</strong> abra Configurações &gt; Rede e internet &gt; DNS particular e configure um DNS com filtro familiar (como CleanBrowsing Family ou Cloudflare 1.1.1.3). Use também o Bem-estar digital para limitar navegadores à noite.</p>
+              <p><strong>Roteador Wi-Fi:</strong> nas configurações de DNS do roteador doméstico, defina um DNS com filtragem para cobrir todos os aparelhos da casa.</p>
+              <p class="text-support">Filtros por DNS e restrições nativas não bloqueiam tudo, especialmente conteúdo sugestivo dentro de redes sociais, mas aumentam o tempo para decidir.</p>
+            </div>
+          </details>
+        </section>
+
+        <section class="section-block">
+          <h2 class="section-title">Horário de maior vulnerabilidade</h2>
+          <p class="text-muted">Ative se quiser ver um lembrete discreto na tela Hoje durante a sua faixa mais difícil.</p>
+          <div class="field">
+            <button type="button" id="btn-toggle-window" class="btn-choice" aria-pressed="false">Lembrete desligado</button>
+          </div>
+          <div class="two-col">
+            <div class="field">
+              <label class="field-label" for="window-start">Início</label>
+              <input type="time" id="window-start" value="22:00">
+            </div>
+            <div class="field">
+              <label class="field-label" for="window-end">Fim</label>
+              <input type="time" id="window-end" value="00:30">
+            </div>
+          </div>
+          <button type="button" id="btn-save-window" class="btn-outline">Salvar horário</button>
+        </section>
+      </section>
+
+      <!-- ================= ABA 3: REGISTRO ================= -->
+      <section id="tab-registro" data-tab-panel="registro" class="hidden">
+        <h1 class="page-title">Reveja seus registros</h1>
+
+        <div id="registro-weekly-box" class="card-notice">
+          <h2 class="sub-title">Síntese recente</h2>
+          <p id="registro-weekly-text" class="text-muted"></p>
+        </div>
+
+        <section class="section-block">
+          <h2 class="section-title">Últimos 14 dias</h2>
+          <div id="chart-14d-container" class="chart-wrap"></div>
+          <div class="chart-legend" aria-hidden="true">
+            <span class="legend-item"><span class="legend-swatch" style="background: var(--acao);"></span>Vontade (check-in)</span>
+            <span class="legend-item"><span class="legend-swatch" style="background: var(--texto-suave);"></span>Estresse</span>
+            <span class="legend-item"><span class="legend-swatch" style="background: var(--sinal);"></span>Vontade muito alta (8+)</span>
+          </div>
+        </section>
+
+        <section class="section-block">
+          <div class="section-head">
+            <h2 class="section-title">Travessias registradas</h2>
+            <span id="urge-count-label" class="text-support tabular"></span>
+          </div>
+          <ul id="urge-history-list" class="plain-list"></ul>
+        </section>
+
+        <section class="section-block">
+          <div class="section-head">
+            <h2 class="section-title">Check-ins diários</h2>
+          </div>
+          <ul id="checkin-history-list" class="plain-list"></ul>
+        </section>
+
+        <section class="section-block" id="review-24h-section">
+          <h2 id="review-24h-title" class="section-title">O que você percebeu? (Revisão de 24h)</h2>
+          <p class="text-muted">Use este registro depois de um episódio que saiu do que você queria, para ajustar o ambiente sem cair no tudo ou nada.</p>
+          <form id="lapse-form" class="card" novalidate>
+            <div class="field">
+              <label class="field-label" for="lapse-trigger">O que estava acontecendo antes?</label>
+              <select id="lapse-trigger">
+                <option value="Cansaço">Cansaço</option>
+                <option value="Estresse">Estresse</option>
+                <option value="Solidão ou tédio">Solidão ou tédio</option>
+                <option value="Ansiedade">Ansiedade</option>
+                <option value="Outro">Outro</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="field-label" for="lapse-barrier">Qual barreira faltou no ambiente?</label>
+              <input type="text" id="lapse-barrier" maxlength="160" placeholder="Ex.: celular na cama com a porta fechada">
+            </div>
+            <div class="field">
+              <label class="field-label" for="lapse-thought">Qual pensamento facilitou a decisão?</label>
+              <input type="text" id="lapse-thought" maxlength="160" placeholder="Ex.: só cinco minutos não vão atrapalhar">
+            </div>
+            <div class="field">
+              <label class="field-label" for="lapse-adjustment">Um ajuste concreto para as próximas 24 horas</label>
+              <input type="text" id="lapse-adjustment" maxlength="160" placeholder="Ex.: carregar o celular na sala hoje à noite">
+            </div>
+            <button type="submit" class="btn-primary">Salvar revisão</button>
+          </form>
+
+          <ul id="lapse-history-list" class="plain-list section-block"></ul>
+        </section>
+
+        <section class="section-block">
+          <h2 class="section-title">Planos aplicados</h2>
+          <ul id="plan-activations-list" class="plain-list"></ul>
+        </section>
+      </section>
+
+      <!-- ================= ABA 4: MAIS ================= -->
+      <section id="tab-mais" data-tab-panel="mais" class="hidden">
+        <h1 class="page-title">Mais opções e informações</h1>
+
+        <!-- Privacidade, PIN e Dados -->
+        <section class="section-block">
+          <h2 class="section-title">Privacidade e segurança local</h2>
+          <p class="text-muted">Sem PIN, seus registros ficam neste navegador em texto aberto. Quem usar este aparelho pode acessá-los.</p>
+
+          <div class="card" id="pin-config-card">
+            <div class="section-head">
+              <h3 class="sub-title">Bloqueio por PIN ou frase-senha</h3>
+              <span id="pin-status-tag" class="status-tag">Desativado</span>
+            </div>
+            <p class="text-support">Usa PBKDF2-SHA256 (600.000 iterações) e AES-GCM no aparelho. Protege contra quem pegar seu aparelho desbloqueado; não resiste a um ataque técnico se alguém copiar o armazenamento. Com PIN ativo, a sessão bloqueia após 3 minutos em segundo plano.</p>
+            <form id="pin-setup-form" novalidate>
+              <div class="field">
+                <label class="field-label" for="pin-input-new">Novo PIN (4 a 8 números) ou frase-senha (mín. 6 caracteres)</label>
+                <input type="password" id="pin-input-new" autocomplete="new-password" minlength="4" maxlength="64">
+              </div>
+              <div class="field">
+                <label class="field-label" for="pin-input-confirm">Repita para confirmar</label>
+                <input type="password" id="pin-input-confirm" autocomplete="new-password" minlength="4" maxlength="64">
+              </div>
+              <div class="btn-group">
+                <button type="submit" id="btn-save-pin" class="btn-primary btn-compact">Ativar bloqueio</button>
+                <button type="button" id="btn-remove-pin" class="btn-outline btn-compact hidden">Remover bloqueio</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="section-block">
+            <h3 class="sub-title">Aparência</h3>
+            <div class="btn-group" role="group" aria-label="Escolha o tema" data-theme-group>
+              <button type="button" class="btn-choice" data-theme-val="auto" aria-pressed="false">Automático</button>
+              <button type="button" class="btn-choice" data-theme-val="light" aria-pressed="false">Claro</button>
+              <button type="button" class="btn-choice" data-theme-val="dark" aria-pressed="false">Escuro</button>
+            </div>
+          </div>
+
+          <div class="section-block">
+            <h3 class="sub-title">Seu objetivo atual</h3>
+            <div class="btn-group" role="group" aria-label="Objetivo atual" data-goal-group>
+              <button type="button" class="btn-choice" data-goal-val="parar" aria-pressed="false">Parar por completo</button>
+              <button type="button" class="btn-choice" data-goal-val="reduzir" aria-pressed="false">Reduzir</button>
+              <button type="button" class="btn-choice" data-goal-val="entender" aria-pressed="false">Entender meu padrão</button>
+              <button type="button" class="btn-choice" data-goal-val="valores" aria-pressed="false">Alinhar com meus valores</button>
+            </div>
+            <div style="margin-top: 10px;">
+              <button type="button" id="btn-redo-onboarding" class="btn-ghost btn-compact">Rever configuração inicial</button>
+            </div>
+          </div>
+
+          <div class="section-block">
+            <h3 class="sub-title">Backup e exclusão</h3>
+            <p class="text-support">O arquivo JSON exportado é salvo em texto aberto. Guarde em local seguro.</p>
+            <div class="btn-group">
+              <button type="button" id="btn-export-json" class="btn-outline btn-compact">Exportar backup (.json)</button>
+              <button type="button" id="btn-import-trigger" class="btn-outline btn-compact">Importar backup</button>
+              <input type="file" id="import-file-input" accept="application/json,.json" class="sr-only">
+              <button type="button" id="btn-wipe-all" class="btn-signal-outline btn-compact">Apagar todos os dados</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Aprender e Exercícios -->
+        <section class="section-block">
+          <h2 class="section-title">Aprender e observar</h2>
+          <div style="border-top: 1px solid var(--linha);">
+            <details class="plain-details">
+              <summary>Leituras curtas inspiradas em evidências</summary>
+              <div class="details-body">
+                <ul id="learn-cards-list" class="plain-list"></ul>
+              </div>
+            </details>
+
+            <details class="plain-details">
+              <summary>Observar pensamentos (Desfusão ACT)</summary>
+              <div class="details-body">
+                <p class="text-muted">Escreva um pensamento recorrente que aparece antes do uso para lê-lo com distância.</p>
+                <div class="field">
+                  <label class="field-label" for="defusion-input">Pensamento atual</label>
+                  <input type="text" id="defusion-input" maxlength="160" placeholder="Ex.: só cinco minutos não vão fazer diferença">
+                </div>
+                <div class="btn-group" style="margin-bottom: 10px;">
+                  <button type="button" class="btn-outline btn-compact" data-defusion-preset="só cinco minutos não vão fazer diferença">Exemplo 1</button>
+                  <button type="button" class="btn-outline btn-compact" data-defusion-preset="eu mereço aliviar o estresse de hoje">Exemplo 2</button>
+                  <button type="button" class="btn-outline btn-compact" data-defusion-preset="já errei antes, então tanto faz agora">Exemplo 3</button>
+                </div>
+                <blockquote id="defusion-output" class="defusion-quote">Estou notando o pensamento de que...</blockquote>
+              </div>
+            </details>
+
+            <details class="plain-details">
+              <summary>Comparar urgência e satisfação (Querer vs. Gostar)</summary>
+              <div class="details-body">
+                <p class="text-muted">Compare a urgência antes com a experiência real depois. Em algumas pessoas há uma diferença importante; em outras, não.</p>
+                <form id="want-like-form" novalidate>
+                  <div class="field">
+                    <label class="field-label" for="wl-want">Urgência antes (Querer, 0 a 10)</label>
+                    <div class="slider-row">
+                      <input type="range" id="wl-want" min="0" max="10" step="1" value="5">
+                      <button type="button" class="btn-outline btn-compact" data-set-five="wl-want">Marcar 5</button>
+                      <span id="wl-want-val" class="slider-readout">—</span>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label class="field-label" for="wl-like">Satisfação real (Gostar, 0 a 10)</label>
+                    <div class="slider-row">
+                      <input type="range" id="wl-like" min="0" max="10" step="1" value="5">
+                      <button type="button" class="btn-outline btn-compact" data-set-five="wl-like">Marcar 5</button>
+                      <span id="wl-like-val" class="slider-readout">—</span>
+                    </div>
+                  </div>
+                  <button type="submit" id="btn-save-wl" class="btn-primary btn-compact" disabled>Registrar comparação</button>
+                </form>
+                <ul id="wl-history-list" class="plain-list section-block"></ul>
+              </div>
+            </details>
+
+            <details class="plain-details">
+              <summary>Exercício de visualização</summary>
+              <div class="details-body">
+                <p class="text-muted">Exercício educativo de 3 passos para ensaiar o afastamento físico do aparelho.</p>
+                <ol class="text-muted" style="padding-left: 18px; margin: 0;">
+                  <li style="margin-bottom: 6px;">Sente-se em postura ereta e imagine a situação habitual em que a vontade surge.</li>
+                  <li style="margin-bottom: 6px;">Visualize-se fechando a tela, levantando-se e saindo do cômodo.</li>
+                  <li>Repita mentalmente qual será sua primeira ação concreta fora da tela.</li>
+                </ol>
+              </div>
+            </details>
+
+            <details class="plain-details">
+              <summary>Triagem educativa (não é diagnóstico)</summary>
+              <div class="details-body">
+                <p class="text-support">Não é um teste validado e não decide se você precisa de tratamento. Responda as 6 perguntas para organizar o que observar.</p>
+                <div id="triage-questions-container"></div>
+                <button type="button" id="btn-eval-triage" class="btn-primary btn-compact" style="margin-top: 12px;" disabled>Ver leitura educativa</button>
+                <div id="triage-result-box" class="card-notice hidden" style="margin-top: 12px;">
+                  <h3 id="triage-result-title" class="sub-title"></h3>
+                  <p id="triage-result-text" class="text-muted"></p>
+                  <p class="text-support">Esta síntese não é diagnóstico clínico e não substitui avaliação com psicólogo ou psiquiatra.</p>
+                </div>
+              </div>
+            </details>
+
+            <details class="plain-details">
+              <summary>Referências por tipo de evidência</summary>
+              <div class="details-body">
+                <h3 class="sub-title">Intervenções estudadas</h3>
+                <ul class="plain-list">
+                  <li class="plain-list-item text-support">Crosby, J. M., &amp; Twohig, M. P. (2016). Acceptance and Commitment Therapy for Problematic Internet Pornography Use: A Randomized Trial. Behavior Therapy.</li>
+                  <li class="plain-list-item text-support">Bőthe, B., et al. (2021). Hands-off: Study protocol and randomized controlled trial of a web-based self-help intervention for problematic pornography use. Journal of Behavioral Addictions.</li>
+                  <li class="plain-list-item text-support">López-Pinar, C., Esparza-Reig, J., &amp; Bőthe, B. (2025). Efficacy of psychotherapy for problematic pornography use: A meta-analysis.</li>
+                </ul>
+                <h3 class="sub-title" style="margin-top: 14px;">Base conceitual</h3>
+                <ul class="plain-list">
+                  <li class="plain-list-item text-support">Organização Mundial da Saúde (OMS). CID-11, código 6C72 (Transtorno do comportamento sexual compulsivo), versão 2025-01, icd.who.int (acessado em 2026).</li>
+                  <li class="plain-list-item text-support">Grubbs, J. B., et al. (2019). Pornography problems due to moral incongruence: An integrative model. Archives of Sexual Behavior.</li>
+                  <li class="plain-list-item text-support">Berridge, K. C., &amp; Robinson, T. E. (2016). Liking, wanting, and the incentive-sensitization theory of addiction. American Psychologist.</li>
+                </ul>
+                <h3 class="sub-title" style="margin-top: 14px;">Evidência indireta</h3>
+                <ul class="plain-list">
+                  <li class="plain-list-item text-support">Bowen, S., &amp; Marlatt, A. (2009). Surfing the urge: Brief mindfulness-based intervention for college student smokers. Psychology of Addictive Behaviors.</li>
+                  <li class="plain-list-item text-support">Gollwitzer, P. M., &amp; Sheeran, P. (2006). Implementation intentions and goal achievement: A meta-analysis. Advances in Experimental Social Psychology.</li>
+                  <li class="plain-list-item text-support">Wegner, D. M. (1994). Ironic processes of mental control. Psychological Review.</li>
+                  <li class="plain-list-item text-support">Witkiewitz, K., &amp; Marlatt, G. A. (2004). Relapse prevention for alcohol and drug problems. American Psychologist.</li>
+                </ul>
+                <h3 class="sub-title" style="margin-top: 14px;">Exercício educativo</h3>
+                <ul class="plain-list">
+                  <li class="plain-list-item text-support">Exercício de visualização de afastamento e registro estruturado de rotina: adaptações educativas sem ensaio clínico próprio neste aplicativo.</li>
+                </ul>
+              </div>
+            </details>
+          </div>
+        </section>
+
+        <!-- Ajuda Profissional -->
+        <section class="section-block">
+          <h2 class="section-title">Apoio profissional no Brasil</h2>
+          <p class="text-muted">Profissionais de saúde têm dever de sigilo profissional.</p>
+          <ul class="plain-list">
+            <li class="plain-list-item">
+              <strong>CVV (Centro de Valorização da Vida)</strong>
+              <span class="text-muted">Telefone 188 ou cvv.org.br. Gratuito, 24 horas, para apoio emocional em momentos de sofrimento intenso.</span>
+            </li>
+            <li class="plain-list-item">
+              <strong>SAMU</strong>
+              <span class="text-muted">Telefone 192 para emergências médicas ou risco imediato.</span>
+            </li>
+            <li class="plain-list-item">
+              <strong>SUS (UBS e CAPS)</strong>
+              <span class="text-muted">Atendimento público gratuito. Procure a Unidade Básica de Saúde ou o CAPS da sua cidade.</span>
+            </li>
+            <li class="plain-list-item">
+              <strong>Clínicas-escola de Psicologia</strong>
+              <span class="text-muted">Universidades públicas e privadas oferecem psicoterapia gratuita ou a valor social.</span>
+            </li>
+            <li class="plain-list-item">
+              <strong>Psicólogo (CRP) ou Psiquiatra (CRM)</strong>
+              <span class="text-muted">Busque profissionais com registro ativo no Conselho Regional de Psicologia ou de Medicina, especialmente com formação em TCC ou ACT.</span>
+            </li>
+          </ul>
+        </section>
+
+        <!-- Sobre -->
+        <section class="section-block">
+          <h2 class="section-title">Sobre este aplicativo</h2>
+          <ul class="plain-list">
+            <li class="plain-list-item text-muted">Ferramenta educativa e privada para adultos (+18), inspirada em evidências científicas. Não é dispositivo médico, não faz diagnóstico e não substitui psicoterapia ou atendimento médico.</li>
+            <li class="plain-list-item text-support">Sobre a Saída rápida: o botão tenta levar o navegador para uma página neutra. Navegadores nem sempre permitem fechar a aba automaticamente; bloqueie a tela ou feche a aba manualmente quando precisar.</li>
+            <li class="plain-list-item text-support">Última revisão do conteúdo: dezembro de 2026.</li>
+          </ul>
+        </section>
+      </section>
+    </main>
+
+    <!-- Botão discreto de impulso fora da aba Hoje -->
+    <div id="floating-urge-bar" class="floating-urge-bar hidden">
+      <div class="floating-urge-inner">
+        <button type="button" id="btn-urge-floating" class="btn-signal floating-urge-btn">Estou com vontade agora</button>
+      </div>
+    </div>
+
+    <!-- Navegação inferior (4 abas) -->
+    <nav class="bottom-nav" aria-label="Navegação principal">
+      <div class="bottom-nav-inner">
+        <button type="button" class="nav-btn" data-nav-tab="hoje" aria-current="page">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-5v-5h-4v5H5a1 1 0 0 1-1-1v-8z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+          </svg>
+          <span>Hoje</span>
+        </button>
+        <button type="button" class="nav-btn" data-nav-tab="plano">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          <span>Plano</span>
+        </button>
+        <button type="button" class="nav-btn" data-nav-tab="registro">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4 17l5-5 4 3 7-8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M4 20h16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          <span>Registro</span>
+        </button>
+        <button type="button" class="nav-btn" data-nav-tab="mais">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="6" cy="12" r="1.5" fill="currentColor"/>
+            <circle cx="12" cy="12" r="1.5" fill="currentColor"/>
+            <circle cx="18" cy="12" r="1.5" fill="currentColor"/>
+          </svg>
+          <span>Mais</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- ================= MODAL: FLUXO DE IMPULSO (SEMPRE ESCURO) ================= -->
+  <div id="urge-flow-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="urge-dialog-title">
+    <div class="modal-panel urge-panel">
+      <div class="urge-header">
+        <div class="urge-step-meta">
+          <h2 id="urge-dialog-title" class="sub-title" style="color: #EDF3F1;">Travessia de impulso</h2>
+          <span id="urge-step-indicator" class="text-support">Passo 1 de 4</span>
+        </div>
+        <div class="header-actions">
+          <button type="button" id="btn-urge-help" class="btn-outline btn-compact">Preciso de ajuda agora</button>
+          <button type="button" id="btn-urge-close" class="btn-ghost btn-compact" aria-label="Fechar travessia">Sair</button>
+        </div>
+      </div>
+
+      <!-- Passo 1 de 4 -->
+      <div id="urge-step-1" class="urge-body">
+        <div>
+          <h3 class="page-title" style="color: #EDF3F1;">Marque a intensidade agora</h3>
+          <p class="text-muted">Feche a aba ou bloqueie a tela de onde veio. Afaste o aparelho do corpo e levante-se.</p>
+
+          <div class="field" style="margin-top: 24px;">
+            <label class="field-label" for="urge-intensity-before">Intensidade da vontade (0 a 10)</label>
+            <div class="slider-row">
+              <input type="range" id="urge-intensity-before" min="0" max="10" step="1" value="5">
+              <button type="button" class="btn-outline btn-compact" data-set-five="urge-intensity-before">Marcar 5</button>
+              <span id="urge-intensity-before-val" class="slider-readout">—</span>
+            </div>
+            <div class="slider-scale"><span>0 nenhuma</span><span>10 muito alta</span></div>
+          </div>
+        </div>
+
+        <button type="button" id="btn-urge-to-2" class="btn-primary btn-block" disabled>Continuar</button>
+      </div>
+
+      <!-- Passo 2 de 4 -->
+      <div id="urge-step-2" class="urge-body hidden">
+        <div>
+          <h3 class="page-title" style="color: #EDF3F1;">Fique aqui por 3 minutos</h3>
+          <p class="text-muted">Respirar devagar, com expiração mais longa, ajuda muita gente a se acalmar.</p>
+
+          <div id="urge-timer-text" class="urge-timer-display" aria-live="off">03:00</div>
+          <div id="urge-timer-sr" class="sr-only" aria-live="polite"></div>
+          <div id="urge-breath-cue" class="urge-breath-cue">Inspire (4s)</div>
+
+          <div class="wave-container">
+            <svg class="wave-svg" viewBox="0 0 320 96" fill="none" aria-hidden="true">
+              <line x1="0" y1="48" x2="320" y2="48" stroke="#37616A" stroke-width="1"/>
+              <path id="urge-wave-path" d="M 0 48 Q 80 48 160 48 T 320 48" stroke="#78B9C1" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+            </svg>
+          </div>
+
+          <div class="btn-group" style="justify-content: center; margin-top: 8px;">
+            <button type="button" id="btn-urge-pause" class="btn-outline btn-compact">Pausar</button>
+            <button type="button" id="btn-urge-sound" class="btn-outline btn-compact" aria-pressed="false">Som: desligado</button>
+          </div>
+        </div>
+
+        <div class="btn-group" style="justify-content: space-between;">
+          <button type="button" id="btn-urge-to-3" class="btn-primary btn-block">Avançar para passo 3</button>
+        </div>
+      </div>
+
+      <!-- Passo 3 de 4 -->
+      <div id="urge-step-3" class="urge-body hidden">
+        <div>
+          <h3 class="page-title" style="color: #EDF3F1;">O que estava acontecendo?</h3>
+          <div class="field" style="margin-top: 14px;">
+            <span class="field-label" id="lbl-urge-trigger">Gatilho principal</span>
+            <div class="btn-group" role="group" aria-labelledby="lbl-urge-trigger" id="urge-trigger-group">
+              <button type="button" class="btn-choice" data-urge-trigger="Cansaço" aria-pressed="false">Cansaço</button>
+              <button type="button" class="btn-choice" data-urge-trigger="Estresse" aria-pressed="false">Estresse</button>
+              <button type="button" class="btn-choice" data-urge-trigger="Solidão ou tédio" aria-pressed="false">Solidão ou tédio</button>
+              <button type="button" class="btn-choice" data-urge-trigger="Ansiedade" aria-pressed="false">Ansiedade</button>
+              <button type="button" class="btn-choice" data-urge-trigger="Outro" aria-pressed="false">Outro</button>
+            </div>
+          </div>
+
+          <div id="urge-plan-suggestion-box" class="card-notice hidden" style="margin-top: 16px;">
+            <span id="urge-plan-label" class="status-tag"></span>
+            <p id="urge-plan-text" style="margin-top: 8px;"></p>
+            <p id="urge-offscreen-action" class="text-support"></p>
+            <button type="button" id="btn-accept-urge-suggestion" class="btn-outline btn-compact hidden" style="margin-top: 8px;">Aceitar como meu plano</button>
+          </div>
+        </div>
+
+        <div class="btn-group">
+          <button type="button" id="btn-urge-to-4" class="btn-primary btn-block">Continuar</button>
+          <button type="button" id="btn-urge-skip-3" class="btn-ghost btn-block">Pular registro</button>
+        </div>
+      </div>
+
+      <!-- Passo 4 de 4 -->
+      <div id="urge-step-4" class="urge-body hidden">
+        <div>
+          <h3 class="page-title" style="color: #EDF3F1;">O que mudou?</h3>
+
+          <div class="field" style="margin-top: 16px;">
+            <label class="field-label" for="urge-intensity-after">Intensidade agora (0 a 10)</label>
+            <div class="slider-row">
+              <input type="range" id="urge-intensity-after" min="0" max="10" step="1" value="5">
+              <button type="button" class="btn-outline btn-compact" data-set-five="urge-intensity-after">Marcar 5</button>
+              <span id="urge-intensity-after-val" class="slider-readout">—</span>
+            </div>
+            <div class="slider-scale"><span>0 nenhuma</span><span>10 muito alta</span></div>
+          </div>
+
+          <div class="field" style="margin-top: 18px;">
+            <span class="field-label" id="lbl-urge-outcome">Próximo passo</span>
+            <div class="btn-group" role="group" aria-labelledby="lbl-urge-outcome" id="urge-outcome-group">
+              <button type="button" class="btn-choice btn-block" data-urge-outcome="adiei" aria-pressed="false">Adiei</button>
+              <button type="button" class="btn-choice btn-block" data-urge-outcome="sai_da_tela" aria-pressed="false">Saí da tela</button>
+              <button type="button" class="btn-choice btn-block" data-urge-outcome="usei" aria-pressed="false">Usei, e quero entender o que aconteceu</button>
+              <button type="button" class="btn-choice btn-block" data-urge-outcome="mais_3_min" aria-pressed="false">Ainda com vontade (mais 3 min)</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="btn-group">
+          <button type="button" id="btn-urge-save" class="btn-primary btn-block" disabled>Salvar registro</button>
+          <button type="button" id="btn-urge-skip-4" class="btn-ghost btn-block">Pular registro</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: DESBLOQUEIO POR PIN ================= -->
+  <div id="pin-unlock-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pin-unlock-title">
+    <div class="modal-panel">
+      <h2 id="pin-unlock-title" class="section-title">Desbloquear registros</h2>
+      <p class="text-muted">Digite seu PIN ou frase-senha para acessar seus dados locais.</p>
+      <form id="pin-unlock-form" novalidate>
+        <div class="field">
+          <label class="field-label" for="pin-unlock-input">PIN ou frase-senha</label>
+          <input type="password" id="pin-unlock-input" autocomplete="current-password">
+        </div>
+        <p id="pin-unlock-error" class="text-support hidden" style="color: var(--sinal); margin-bottom: 10px;"></p>
+        <div class="btn-group">
+          <button type="submit" id="btn-pin-unlock-submit" class="btn-primary btn-block">Desbloquear</button>
+          <button type="button" id="btn-pin-urge-bypass" class="btn-signal btn-block">Estou com vontade agora (sem desbloquear)</button>
+          <button type="button" id="btn-pin-wipe" class="btn-ghost btn-block">Apagar dados cifrados</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: ONBOARDING ================= -->
+  <div id="onboarding-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="onboarding-title">
+    <div class="modal-panel">
+      <h2 id="onboarding-title" class="section-title">Configuração inicial</h2>
+      <p id="onboarding-step-label" class="text-support" style="margin-bottom: 12px;">Passo 1 de 3</p>
+
+      <div id="onboarding-step-1">
+        <h3 class="sub-title">O que você quer com este aplicativo?</h3>
+        <p class="text-muted">A linguagem dos registros se adapta à sua escolha.</p>
+        <div class="btn-group" id="onboarding-goal-group" style="margin: 14px 0;">
+          <button type="button" class="btn-choice btn-block" data-ob-goal="parar" aria-pressed="false">Parar por completo</button>
+          <button type="button" class="btn-choice btn-block" data-ob-goal="reduzir" aria-pressed="false">Reduzir</button>
+          <button type="button" class="btn-choice btn-block" data-ob-goal="entender" aria-pressed="false">Entender meu padrão</button>
+          <button type="button" class="btn-choice btn-block" data-ob-goal="valores" aria-pressed="false">Alinhar com meus valores</button>
+        </div>
+        <button type="button" id="btn-ob-next-1" class="btn-primary btn-block" disabled>Continuar</button>
+      </div>
+
+      <div id="onboarding-step-2" class="hidden">
+        <h3 class="sub-title">Quer ativar um lembrete de horário sensível?</h3>
+        <p class="text-muted">Opcional. Mostra um aviso discreto na tela Hoje na faixa que você escolher.</p>
+        <div class="field" style="margin-top: 12px;">
+          <button type="button" id="btn-ob-window-toggle" class="btn-choice btn-block" aria-pressed="false">Deixar desligado por enquanto</button>
+        </div>
+        <div id="ob-window-times" class="two-col hidden">
+          <div class="field">
+            <label class="field-label" for="ob-window-start">Início</label>
+            <input type="time" id="ob-window-start" value="22:00">
+          </div>
+          <div class="field">
+            <label class="field-label" for="ob-window-end">Fim</label>
+            <input type="time" id="ob-window-end" value="00:30">
+          </div>
+        </div>
+        <div class="btn-group" style="margin-top: 14px;">
+          <button type="button" id="btn-ob-next-2" class="btn-primary btn-block">Continuar</button>
+        </div>
+      </div>
+
+      <div id="onboarding-step-3" class="hidden">
+        <h3 class="sub-title">Privacidade e escopo (+18)</h3>
+        <p class="text-muted">Ferramenta educativa para adultos. Não faz diagnóstico e não substitui psicólogo ou psiquiatra.</p>
+        <p class="text-muted">Sem PIN, seus registros ficam neste navegador em texto aberto. Quem usar este aparelho pode acessá-los. Você pode ativar um PIN na aba Mais.</p>
+        <button type="button" id="btn-ob-finish" class="btn-primary btn-block" style="margin-top: 14px;">Começar a usar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: CONFIRMAÇÃO DESTRUTIVA ================= -->
+  <div id="confirm-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="modal-panel">
+      <h2 id="confirm-title" class="section-title">Confirmar ação</h2>
+      <p id="confirm-message" class="text-muted"></p>
+      <div class="btn-group" style="margin-top: 16px;">
+        <button type="button" id="btn-confirm-export-first" class="btn-outline btn-block hidden">Exportar backup antes</button>
+        <button type="button" id="btn-confirm-ok" class="btn-signal btn-block">Confirmar</button>
+        <button type="button" id="btn-confirm-cancel" class="btn-outline btn-block">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: AJUDA IMEDIATA ================= -->
+  <div id="urgent-help-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="urgent-help-title">
+    <div class="modal-panel">
+      <h2 id="urgent-help-title" class="section-title">Apoio imediato no Brasil</h2>
+      <ul class="plain-list" style="margin: 12px 0;">
+        <li class="plain-list-item">
+          <strong>CVV: ligue 188</strong>
+          <span class="text-muted">Gratuito, 24 horas. Também disponível por chat em cvv.org.br.</span>
+        </li>
+        <li class="plain-list-item">
+          <strong>SAMU: ligue 192</strong>
+          <span class="text-muted">Para emergências médicas ou risco imediato.</span>
+        </li>
+        <li class="plain-list-item">
+          <strong>SUS (UBS ou CAPS)</strong>
+          <span class="text-muted">Atendimento público presencial de saúde mental no seu município.</span>
+        </li>
+      </ul>
+      <button type="button" id="btn-urgent-help-close" class="btn-primary btn-block">Fechar</button>
+    </div>
+  </div>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>
