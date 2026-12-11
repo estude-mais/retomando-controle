@@ -862,6 +862,206 @@
       gap: 10px;
     }
 
+    
+    /* Grade visual de 30 dias */
+    .grid-30d {
+      display: grid;
+      grid-template-columns: repeat(10, minmax(0, 1fr));
+      gap: 5px;
+      margin: 12px 0;
+    }
+
+    .day-cell {
+      aspect-ratio: 1 / 1;
+      min-height: 24px;
+      border-radius: 4px;
+      border: 1px solid var(--linha);
+      background-color: var(--superficie);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      color: var(--texto-suave);
+      position: relative;
+    }
+
+    .day-cell.day-empty {
+      border-style: dashed;
+      background-color: transparent;
+    }
+
+    .day-cell.day-checkin {
+      background-color: var(--superficie-secundaria);
+      border-color: var(--acao);
+      color: var(--texto);
+    }
+
+    .day-cell.day-urge {
+      background-color: var(--acao);
+      border-color: var(--acao);
+      color: var(--sobre-acao);
+      font-weight: 600;
+    }
+
+    .day-cell.day-lapse {
+      background-color: var(--superficie);
+      border: 2px solid var(--sinal);
+      color: var(--texto);
+    }
+
+    .day-cell.day-multi {
+      background-color: var(--acao);
+      border: 2px solid var(--texto);
+      color: var(--sobre-acao);
+      font-weight: 600;
+    }
+
+    .day-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 14px;
+      font-size: 12px;
+      color: var(--texto-suave);
+      margin-top: 8px;
+    }
+
+    .day-legend-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      display: inline-block;
+      vertical-align: middle;
+    }
+
+    .quick-action-panel {
+      background-color: var(--superficie);
+      border: 1px solid var(--linha);
+      border-radius: var(--raio-md);
+      padding: 12px 14px;
+      margin-top: 14px;
+    }
+
+    
+    /* Mapa de calor e barras locais */
+    .heat-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 10px 0 16px;
+    }
+
+    .heat-row {
+      display: grid;
+      grid-template-columns: 92px 1fr 34px;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+    }
+
+    .heat-bar-track {
+      height: 10px;
+      border-radius: 4px;
+      background-color: var(--superficie-secundaria);
+      border: 1px solid var(--linha);
+      overflow: hidden;
+    }
+
+    .heat-bar-fill {
+      height: 100%;
+      background-color: var(--acao);
+      border-radius: 3px;
+    }
+
+    .heat-bar-fill.heat-peak {
+      background-color: var(--sinal);
+    }
+
+    /* Lembrete do eu lúcido na travessia */
+    .lucid-box {
+      background-color: #13161B;
+      border: 1px solid #262C36;
+      border-left: 3px solid #6EA1FF;
+      border-radius: var(--raio-md);
+      padding: 10px 12px;
+      margin-top: 14px;
+    }
+
+    /* Checkboxes acessíveis para resumo de terapia */
+    .check-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin: 10px 0 14px;
+    }
+
+    @media (max-width: 420px) {
+      .check-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .check-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 6px 10px;
+      border: 1px solid var(--linha);
+      border-radius: var(--raio-sm);
+      background-color: var(--superficie);
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .check-label input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--acao);
+      flex-shrink: 0;
+    }
+
+    .therapy-output {
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: var(--fonte-sans);
+      font-size: 13px;
+      line-height: 1.5;
+      background-color: var(--superficie-secundaria);
+      border: 1px solid var(--linha);
+      border-radius: var(--raio-md);
+      padding: 14px;
+      margin: 12px 0 0;
+      color: var(--texto);
+      max-height: 320px;
+      overflow-y: auto;
+    }
+
+    .print-only-sheet {
+      display: none;
+    }
+
+    @media print {
+      body {
+        background: #FFFFFF !important;
+        color: #111318 !important;
+      }
+      #app-root,
+      .modal-backdrop,
+      .toast-region {
+        display: none !important;
+      }
+      .print-only-sheet {
+        display: block !important;
+        padding: 20px;
+        font-family: system-ui, -apple-system, sans-serif;
+        color: #111318;
+        white-space: pre-wrap;
+        font-size: 12pt;
+        line-height: 1.5;
+      }
+    }
+
     @media (max-width: 350px) {
       .two-col {
         grid-template-columns: 1fr;
@@ -973,6 +1173,52 @@
           <h2 class="sub-title">O que seus registros mostram</h2>
           <p id="hoje-weekly-brief-text" class="text-muted"></p>
         </div>
+
+                        <!-- Trilha guiada de 7 dias (opcional) -->
+        <section id="guided-track-section" class="section-block">
+          <div class="card" id="guided-track-card">
+            <div class="section-head">
+              <h2 id="track-day-title" class="section-title">Trilha de 7 dias</h2>
+              <span id="track-progress-label" class="text-support tabular"></span>
+            </div>
+            <p id="track-concept-text" class="text-muted"></p>
+            <p id="track-action-text" class="sub-title" style="margin-bottom: 12px;"></p>
+            <div class="btn-group">
+              <button type="button" id="btn-track-do" class="btn-primary btn-compact">Fazer agora</button>
+              <button type="button" id="btn-track-skip" class="btn-outline btn-compact">Pular</button>
+              <button type="button" id="btn-track-later" class="btn-ghost btn-compact">Ver depois</button>
+            </div>
+          </div>
+          <div id="guided-track-collapsed" class="hidden">
+            <button type="button" id="btn-track-reopen" class="btn-ghost btn-compact">Reabrir trilha de 7 dias</button>
+          </div>
+        </section>
+
+        <!-- Pacto opcional de 24 horas -->
+        <section id="daily-pact-section" class="section-block">
+          <div class="card">
+            <div class="section-head">
+              <h2 class="section-title">Pacto de 24 horas</h2>
+              <span id="daily-pact-timer" class="text-support tabular"></span>
+            </div>
+            <div id="daily-pact-active" class="hidden">
+              <p class="sub-title" style="margin-bottom: 4px;">Hoje vou seguir meu plano nas próximas 24 horas.</p>
+              <p id="daily-pact-action-display" class="text-muted"></p>
+              <button type="button" id="btn-clear-pact" class="btn-ghost btn-compact">Encerrar pacto</button>
+            </div>
+            <div id="daily-pact-setup">
+              <p class="text-muted">Opcional. Escolha uma ação concreta para as próximas 24 horas. Ele expira sozinho sem criar sequência punitiva.</p>
+              <div class="btn-group" role="group" aria-label="Escolha uma ação para o pacto de 24 horas" id="pact-action-group" style="margin-bottom: 12px;">
+                <button type="button" class="btn-choice btn-compact" data-pact-action="Deixar o celular fora do quarto" aria-pressed="false">Deixar o celular fora do quarto</button>
+                <button type="button" class="btn-choice btn-compact" data-pact-action="Usar a travessia se a vontade vier" aria-pressed="false">Usar a travessia se a vontade vier</button>
+                <button type="button" class="btn-choice btn-compact" data-pact-action="Não levar o celular para a cama" aria-pressed="false">Não levar o celular para a cama</button>
+                <button type="button" class="btn-choice btn-compact" data-pact-action="Fazer um check-in à noite" aria-pressed="false">Fazer um check-in à noite</button>
+                <button type="button" class="btn-choice btn-compact" data-pact-action="Procurar alguém de confiança" aria-pressed="false">Procurar alguém de confiança</button>
+              </div>
+              <button type="button" id="btn-activate-pact" class="btn-outline btn-compact" disabled>Ativar pacto de 24h</button>
+            </div>
+          </div>
+        </section>
 
         <!-- Card de Check-in diário -->
         <section class="section-block">
@@ -1094,6 +1340,112 @@
           </details>
         </section>
 
+                <!-- Gatilhos de redes sociais -->
+        <section id="social-triggers-section" class="section-block">
+          <h2 class="section-title">Gatilhos em redes sociais e vídeos curtos</h2>
+          <p class="text-muted">Filtros de sites adultos não costumam bloquear conteúdo sugestivo em feeds. Use limites de aplicativo e planos específicos para estes contextos.</p>
+          <div class="btn-group" style="margin-bottom: 12px;">
+            <span class="status-tag">Instagram</span>
+            <span class="status-tag">TikTok</span>
+            <span class="status-tag">X</span>
+            <span class="status-tag">YouTube Shorts</span>
+            <span class="status-tag">Vídeos curtos</span>
+            <span class="status-tag">Rolagem na cama</span>
+            <span class="status-tag">Após o trabalho</span>
+            <span class="status-tag">Tédio</span>
+          </div>
+          <div class="btn-group" style="margin-bottom: 14px;">
+            <button type="button" class="btn-outline btn-compact" data-system-action="wellbeing">Limites de tempo de tela</button>
+            <button type="button" class="btn-outline btn-compact" data-system-action="apps">Gerenciar aplicativos</button>
+            <button type="button" class="btn-outline btn-compact" data-system-action="dns">Abrir DNS / Rede</button>
+          </div>
+          <h3 class="sub-title">Exemplos prontos para adicionar aos seus planos</h3>
+          <ul id="social-plan-templates" class="plain-list"></ul>
+        </section>
+
+        <!-- Lembrete do "eu lúcido" -->
+        <section id="lucid-note-section" class="section-block">
+          <div class="card">
+            <div class="section-head">
+              <h2 class="section-title">Lembrete do eu lúcido</h2>
+              <span id="lucid-note-status" class="text-support"></span>
+            </div>
+            <p class="text-muted">Escreva em um momento calmo por que você decidiu mudar. Este texto pode aparecer de modo discreto durante a travessia (somente com o app desbloqueado).</p>
+            <form id="lucid-note-form" novalidate>
+              <div class="field">
+                <label class="field-label" for="lucid-note-input">Eu quero mudar porque...</label>
+                <textarea id="lucid-note-input" maxlength="280" placeholder="Ex.: quero dormir melhor, estar mais presente e não agir no piloto automático."></textarea>
+              </div>
+              <div class="btn-group">
+                <button type="submit" class="btn-primary btn-compact">Salvar lembrete</button>
+                <button type="button" id="btn-lucid-toggle-vis" class="btn-outline btn-compact hidden">Ocultar na travessia</button>
+                <button type="button" id="btn-lucid-delete" class="btn-ghost btn-compact hidden">Excluir</button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- Lista pessoal "O que fazer agora" -->
+        <section id="personal-activities-section" class="section-block">
+          <div class="section-head">
+            <h2 class="section-title">Lista pessoal: o que fazer agora</h2>
+            <span id="personal-activities-count" class="text-support tabular">0 de 5</span>
+          </div>
+          <p class="text-muted">Cadastre de 3 a 5 atividades offline de 5 a 15 minutos. É uma sugestão prática para quando fechar a tela, não uma obrigação.</p>
+
+          <div class="btn-group" style="margin-bottom: 10px;">
+            <button type="button" id="btn-draw-activity" class="btn-outline btn-compact" disabled>Sortear atividade</button>
+          </div>
+          <div id="drawn-activity-box" class="card-notice hidden" aria-live="polite">
+            <span class="text-support">Sugestão sorteada</span>
+            <p id="drawn-activity-text" class="sub-title" style="margin-top: 4px;"></p>
+          </div>
+
+          <ul id="personal-activities-list" class="plain-list"></ul>
+
+          <form id="personal-activity-form" class="section-block" novalidate>
+            <div class="field">
+              <label class="field-label" for="personal-activity-input">Nova atividade offline (5 a 15 min)</label>
+              <input type="text" id="personal-activity-input" maxlength="100" placeholder="Ex.: tomar banho, caminhar, lavar louça, ler">
+            </div>
+            <div class="btn-group" style="margin-bottom: 10px;">
+              <button type="button" class="btn-outline btn-compact" data-activity-preset="Tomar banho">Tomar banho</button>
+              <button type="button" class="btn-outline btn-compact" data-activity-preset="Caminhar 10 minutos">Caminhar</button>
+              <button type="button" class="btn-outline btn-compact" data-activity-preset="Lavar louça ou arrumar uma gaveta">Lavar louça</button>
+              <button type="button" class="btn-outline btn-compact" data-activity-preset="Preparar chá ou café">Preparar chá</button>
+              <button type="button" class="btn-outline btn-compact" data-activity-preset="Ler algumas páginas">Ler</button>
+            </div>
+            <button type="submit" id="btn-add-activity" class="btn-primary btn-compact">Adicionar atividade</button>
+          </form>
+        </section>
+
+        <!-- Detector de pré-gatilho -->
+        <section id="pre-triggers-section" class="section-block">
+          <h2 class="section-title">Detector de pré-gatilho</h2>
+          <p class="text-muted">Registre um comportamento que costuma aparecer antes da vontade e associe uma ação preventiva.</p>
+          <ul id="pre-triggers-list" class="plain-list"></ul>
+
+          <form id="pre-trigger-form" class="section-block" novalidate>
+            <div class="field">
+              <label class="field-label" for="pre-trigger-behavior">Comportamento que costuma aparecer antes</label>
+              <select id="pre-trigger-behavior">
+                <option value="Rolar feed na cama">Rolar feed na cama</option>
+                <option value="Ficar sozinho depois do trabalho">Ficar sozinho depois do trabalho</option>
+                <option value="Levar o celular para o banheiro">Levar o celular para o banheiro</option>
+                <option value="Usar o celular depois da meia-noite">Usar o celular depois da meia-noite</option>
+                <option value="Ficar vendo vídeos curtos">Ficar vendo vídeos curtos</option>
+                <option value="Dormir mal">Dormir mal</option>
+                <option value="Sentir tédio">Sentir tédio</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="field-label" for="pre-trigger-action">Ação preventiva</label>
+              <input type="text" id="pre-trigger-action" maxlength="160" placeholder="Ex.: deixar o celular fora do quarto e ler 5 páginas">
+            </div>
+            <button type="submit" class="btn-primary btn-compact">Adicionar pré-gatilho</button>
+          </form>
+        </section>
+
         <section class="section-block">
           <h2 class="section-title">Horário de maior vulnerabilidade</h2>
           <p class="text-muted">Ative para exibir um lembrete na tela Hoje (e agendar notificação do sistema na versão instalada como aplicativo) durante a sua faixa mais difícil.</p>
@@ -1124,6 +1476,35 @@
           <p id="registro-weekly-text" class="text-muted"></p>
         </div>
 
+        <!-- Grade de 30 dias e relógio opcional -->
+        <section id="grid-30d-section" class="section-block">
+          <h2 class="section-title">Últimos 30 dias</h2>
+          <p id="grid-30d-summary" class="text-muted"></p>
+          <div id="grid-30d-container" class="grid-30d" role="list" aria-label="Grade dos últimos 30 dias"></div>
+          <div class="day-legend" aria-hidden="true">
+            <span class="legend-item"><span class="day-legend-swatch" style="border: 1px dashed var(--linha);"></span>Sem registro</span>
+            <span class="legend-item"><span class="day-legend-swatch" style="background: var(--superficie-secundaria); border: 1px solid var(--acao);"></span>Check-in</span>
+            <span class="legend-item"><span class="day-legend-swatch" style="background: var(--acao);"></span>Travessia</span>
+            <span class="legend-item"><span class="day-legend-swatch" style="border: 2px solid var(--sinal);"></span>Revisão</span>
+            <span class="legend-item"><span class="day-legend-swatch" style="background: var(--acao); border: 2px solid var(--texto);"></span>Mais de uma</span>
+          </div>
+
+          <div class="section-block" style="margin-top: 14px;">
+            <button type="button" id="btn-toggle-clock" class="btn-outline btn-compact" aria-pressed="false">Mostrar tempo desde o último episódio</button>
+            <div id="episode-clock-box" class="card-notice hidden" style="margin-top: 10px;">
+              <p id="episode-clock-main" class="sub-title tabular" style="margin-bottom: 4px;"></p>
+              <p id="episode-clock-context" class="text-support tabular"></p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Marcos de habilidades -->
+        <section id="milestones-section" class="section-block">
+          <h2 class="section-title">Marcos de habilidades</h2>
+          <p class="text-muted">Comportamentos praticados que não zeram após um episódio.</p>
+          <ul id="milestones-list" class="plain-list"></ul>
+        </section>
+
         <section class="section-block">
           <h2 class="section-title">Últimos 14 dias</h2>
           <div id="chart-14d-container" class="chart-wrap"></div>
@@ -1131,6 +1512,65 @@
             <span class="legend-item"><span class="legend-swatch" style="background: var(--acao);"></span>Vontade (check-in)</span>
             <span class="legend-item"><span class="legend-swatch" style="background: var(--texto-suave);"></span>Estresse</span>
             <span class="legend-item"><span class="legend-swatch" style="background: var(--sinal);"></span>Vontade muito alta (8+)</span>
+          </div>
+        </section>
+
+        <!-- Inteligência local nos registros -->
+        <section id="local-insights-section" class="section-block">
+          <h2 class="section-title">Padrões observados nos seus registros</h2>
+          <p class="text-support">Cálculos feitos apenas no aparelho com base no que você registrou. Não são diagnóstico nem prova de causalidade.</p>
+
+          <div class="section-block" style="margin-top: 16px;">
+            <h3 class="sub-title">Faixas horárias mais frequentes</h3>
+            <p id="heatmap-summary-text" class="text-muted"></p>
+            <div id="heatmap-hours-container" class="heat-list"></div>
+          </div>
+
+          <div class="section-block" style="margin-top: 16px;">
+            <h3 class="sub-title">Dias da semana</h3>
+            <div id="heatmap-weekdays-container" class="heat-list"></div>
+          </div>
+
+          <div class="section-block" style="margin-top: 16px;">
+            <h3 class="sub-title">Relações observadas (sono, estresse e estado)</h3>
+            <ul id="correlations-list" class="plain-list"></ul>
+          </div>
+
+          <div class="section-block" style="margin-top: 16px;">
+            <h3 class="sub-title">Ações que mais reduziram a intensidade</h3>
+            <ul id="actions-ranking-list" class="plain-list"></ul>
+          </div>
+        </section>
+
+        <!-- Resumo para terapia (30 dias) -->
+        <section id="therapy-export-section" class="section-block">
+          <div class="card">
+            <h2 class="section-title">Resumo para terapia (últimos 30 dias)</h2>
+            <p class="text-muted">Escolha quais seções incluir para levar em texto ou salvar em PDF pelo navegador. Nenhum dado é enviado para fora do aparelho.</p>
+            <div class="check-grid" id="therapy-sections-group">
+              <label class="check-label"><input type="checkbox" data-report-sec="period" checked> Período</label>
+              <label class="check-label"><input type="checkbox" data-report-sec="checkins" checked> Quantidade de check-ins</label>
+              <label class="check-label"><input type="checkbox" data-report-sec="urges" checked> Quantidade de travessias</label>
+              <label class="check-label"><input type="checkbox" data-report-sec="averages" checked> Médias de intensidade</label>
+              <label class="check-label"><input type="checkbox" data-report-sec="hours" checked> Horários mais frequentes</label>
+              <label class="check-label"><input type="checkbox" data-report-sec="weekdays" checked> Dias da semana</label>
+              <label class="check-label"><input type="checkbox" data-report-sec="triggers" checked> Gatilhos</label>
+              <label class="check-label"><input type="checkbox" data-report-sec="deltas" checked> Variações antes/depois</label>
+              <label class="check-label"><input type="checkbox" data-report-sec="actions" checked> Ações que mais ajudaram</label>
+              <label class="check-label"><input type="checkbox" data-report-sec="lapses" checked> Revisões pós-lapso</label>
+              <label class="check-label"><input type="checkbox" data-report-sec="notes" checked> Observações pessoais</label>
+            </div>
+            <div class="field">
+              <label class="field-label" for="therapy-personal-notes">Observações pessoais para o resumo (opcional)</label>
+              <textarea id="therapy-personal-notes" maxlength="500" placeholder="Ex.: pontos que quero conversar na próxima sessão."></textarea>
+            </div>
+            <div class="btn-group">
+              <button type="button" id="btn-generate-therapy" class="btn-primary btn-compact">Gerar resumo</button>
+              <button type="button" id="btn-copy-therapy" class="btn-outline btn-compact hidden">Copiar texto</button>
+              <button type="button" id="btn-download-therapy" class="btn-outline btn-compact hidden">Baixar .txt</button>
+              <button type="button" id="btn-print-therapy" class="btn-outline btn-compact hidden">Imprimir / Salvar PDF</button>
+            </div>
+            <pre id="therapy-report-output" class="therapy-output hidden"></pre>
           </div>
         </section>
 
@@ -1216,6 +1656,12 @@
                 <button type="button" id="btn-remove-pin" class="btn-outline btn-compact hidden">Remover bloqueio</button>
               </div>
             </form>
+          </div>
+
+          <div class="section-block">
+            <h3 class="sub-title">Vibração suave na respiração (Haptics)</h3>
+            <p class="text-support">Vibra brevemente apenas na transição entre Inspire e Expire. Respeita a preferência de movimento reduzido do aparelho.</p>
+            <button type="button" id="btn-toggle-haptics" class="btn-choice btn-compact" aria-pressed="false">Vibração desligada</button>
           </div>
 
           <div class="section-block">
@@ -1398,6 +1844,8 @@
           <ul class="plain-list">
             <li class="plain-list-item text-muted">Ferramenta educativa e privada para adultos (+18), inspirada em evidências científicas. Não é dispositivo médico, não faz diagnóstico e não substitui psicoterapia ou atendimento médico.</li>
             <li class="plain-list-item text-support">Sobre a Saída rápida: o botão tenta levar o navegador para uma página neutra. Navegadores nem sempre permitem fechar a aba automaticamente; bloqueie a tela ou feche a aba manualmente quando precisar.</li>
+            <li class="plain-list-item text-support">Biometria (Android Keystore): o PIN ou frase-senha continua sendo a base da criptografia. A biometria como conveniência segura exige integração nativa com Android Keystore sem salvar o PIN em texto aberto e ainda não está ativada nesta versão.</li>
+            <li class="plain-list-item text-support">Identidade neutra e proteção voluntária: este aplicativo não usa Administrador do Dispositivo e não impede a desinstalação. Nomes e ícones neutros no Android (via activity-alias) têm limitações conhecidas em telas de configurações, histórico da loja e alguns launchers.</li>
             <li class="plain-list-item text-support">Última revisão do conteúdo: dezembro de 2026.</li>
           </ul>
         </section>
@@ -1464,6 +1912,10 @@
         <div>
           <h3 class="page-title" style="color: #F1F3F5;">Marque a intensidade agora</h3>
           <p class="text-muted">Feche a aba ou bloqueie a tela de onde veio. Afaste o aparelho do corpo e levante-se.</p>
+          <div id="urge-lucid-box-1" class="lucid-box hidden">
+            <span class="text-support">Seu lembrete</span>
+            <p id="urge-lucid-text-1" style="margin-top: 4px; font-size: 14px;"></p>
+          </div>
 
           <div class="field" style="margin-top: 24px;">
             <label class="field-label" for="urge-intensity-before">Intensidade da vontade (0 a 10)</label>
@@ -1474,6 +1926,15 @@
             </div>
             <div class="slider-scale"><span>0 nenhuma</span><span>10 muito alta</span></div>
           </div>
+
+          <div class="field" style="margin-top: 20px;">
+            <span class="field-label" id="lbl-urge-duration">Duração da travessia</span>
+            <div class="btn-group" role="group" aria-labelledby="lbl-urge-duration" id="urge-duration-group">
+              <button type="button" class="btn-choice btn-compact" data-urge-duration="60" aria-pressed="false">1 min</button>
+              <button type="button" class="btn-choice btn-compact" data-urge-duration="180" aria-pressed="true">3 min</button>
+              <button type="button" class="btn-choice btn-compact" data-urge-duration="300" aria-pressed="false">5 min</button>
+            </div>
+          </div>
         </div>
 
         <button type="button" id="btn-urge-to-2" class="btn-primary btn-block" disabled>Continuar</button>
@@ -1482,7 +1943,7 @@
       <!-- Passo 2 de 4 -->
       <div id="urge-step-2" class="urge-body hidden">
         <div>
-          <h3 class="page-title" style="color: #F1F3F5;">Fique aqui por 3 minutos</h3>
+          <h3 id="urge-step-2-title" class="page-title" style="color: #F1F3F5;">Fique aqui por 3 minutos</h3>
           <p class="text-muted">Respirar devagar, com expiração mais longa, ajuda muita gente a se acalmar.</p>
 
           <div id="urge-timer-text" class="urge-timer-display" aria-live="off">03:00</div>
@@ -1496,9 +1957,24 @@
             </svg>
           </div>
 
+          <div id="urge-lucid-box-2" class="lucid-box hidden" style="margin-bottom: 12px;">
+            <span class="text-support">Seu lembrete</span>
+            <p id="urge-lucid-text-2" style="margin-top: 4px; font-size: 14px;"></p>
+          </div>
+
           <div class="btn-group" style="justify-content: center; margin-top: 8px;">
             <button type="button" id="btn-urge-pause" class="btn-outline btn-compact">Pausar</button>
-            <button type="button" id="btn-urge-sound" class="btn-outline btn-compact" aria-pressed="false">Som: desligado</button>
+            <button type="button" id="btn-urge-haptics" class="btn-outline btn-compact" aria-pressed="false">Vibração: desligada</button>
+          </div>
+
+          <div class="field" style="margin-top: 14px;">
+            <span class="field-label" id="lbl-urge-audio" style="text-align: center;">Áudio offline (inicia ao selecionar)</span>
+            <div class="btn-group" role="group" aria-labelledby="lbl-urge-audio" id="urge-audio-group" style="justify-content: center;">
+              <button type="button" class="btn-choice btn-compact" data-audio-mode="off" aria-pressed="true">Desligado</button>
+              <button type="button" class="btn-choice btn-compact" data-audio-mode="tone" aria-pressed="false">Tom suave</button>
+              <button type="button" class="btn-choice btn-compact" data-audio-mode="rain" aria-pressed="false">Chuva suave</button>
+              <button type="button" class="btn-choice btn-compact" data-audio-mode="brown" aria-pressed="false">Ruído marrom</button>
+            </div>
           </div>
         </div>
 
@@ -1527,6 +2003,15 @@
             <p id="urge-plan-text" style="margin-top: 8px;"></p>
             <p id="urge-offscreen-action" class="text-support"></p>
             <button type="button" id="btn-accept-urge-suggestion" class="btn-outline btn-compact hidden" style="margin-top: 8px;">Aceitar como meu plano</button>
+          </div>
+
+          <div class="quick-action-panel">
+            <div class="btn-group">
+              <button type="button" id="btn-urge-give-action" class="btn-outline btn-compact">Me dê uma ação agora</button>
+              <button type="button" id="btn-urge-swap-action" class="btn-ghost btn-compact hidden">Trocar sugestão</button>
+              <button type="button" id="btn-urge-draw-personal" class="btn-ghost btn-compact hidden">Da minha lista</button>
+            </div>
+            <p id="urge-quick-action-text" class="text-muted hidden" style="margin-top: 10px;" aria-live="polite"></p>
           </div>
         </div>
 
@@ -1643,6 +2128,12 @@
     <div class="modal-panel">
       <h2 id="confirm-title" class="section-title">Confirmar ação</h2>
       <p id="confirm-message" class="text-muted"></p>
+      <p id="confirm-plan-reminder" class="text-support hidden" style="margin-top: 8px;"></p>
+      <div id="confirm-pin-wrap" class="field hidden" style="margin-top: 12px;">
+        <label class="field-label" for="confirm-pin-input">Digite seu PIN ou frase-senha atual para confirmar</label>
+        <input type="password" id="confirm-pin-input" autocomplete="current-password">
+        <p id="confirm-pin-error" class="text-support hidden" style="color: var(--sinal); margin-top: 6px;"></p>
+      </div>
       <div class="btn-group" style="margin-top: 16px;">
         <button type="button" id="btn-confirm-export-first" class="btn-outline btn-block hidden">Exportar backup antes</button>
         <button type="button" id="btn-confirm-ok" class="btn-signal btn-block">Confirmar</button>
@@ -1672,6 +2163,8 @@
       <button type="button" id="btn-urgent-help-close" class="btn-primary btn-block">Fechar</button>
     </div>
   </div>
+
+  <div id="print-report-sheet" class="print-only-sheet" aria-hidden="true"></div>
 
   <script src="./app.js" defer></script>
 </body>

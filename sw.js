@@ -4,7 +4,7 @@
  */
 'use strict';
 
-const CACHE_NAME = 'retomando-shell-v2';
+const CACHE_NAME = 'retomando-shell-v4';
 const APP_SHELL = [
   './',
   './index.html',

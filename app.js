@@ -7,10 +7,86 @@
   const LEGACY_KEY = 'retomando_o_controle_v1';
   const THEME_KEY = 'retomando_controle_theme';
   const STORAGE_PREFIX = 'retomando_controle_';
-  const SCHEMA_VERSION = 2;
+  const SCHEMA_VERSION = 4;
+
+  const GUIDED_TRACK_DAYS = [
+    {
+      day: 1,
+      title: 'Dia 1: Vontade não é ordem',
+      concept: 'Sentir impulso não obriga a agir. Observar a sensação por alguns minutos cria espaço para escolha.',
+      action: 'Ação (1 min): abra a travessia quando notar vontade ou faça 3 expirações longas agora.'
+    },
+    {
+      day: 2,
+      title: 'Dia 2: Nomear o gatilho',
+      concept: 'Muitos episódios começam com cansaço, estresse, tédio ou solidão, antes mesmo de pensar em tela.',
+      action: 'Ação (1 min): faça o check-in hoje à noite marcando o estado predominante.'
+    },
+    {
+      day: 3,
+      title: 'Dia 3: Mudar de ambiente',
+      concept: 'Alterar o cômodo ou a posição física interrompe o piloto automático mais rápido do que tentar debater com o pensamento.',
+      action: 'Ação (1 min): cadastre 3 atividades offline rápidas na sua lista "O que fazer agora".'
+    },
+    {
+      day: 4,
+      title: 'Dia 4: Atrasar a decisão',
+      concept: 'Você não precisa decidir para sempre, apenas adiar a ação imediata por alguns minutos.',
+      action: 'Ação (1 min): aceite ou crie um plano Se-Então na aba Plano.'
+    },
+    {
+      day: 5,
+      title: 'Dia 5: Afastar o celular',
+      concept: 'Deixar o aparelho fora do alcance da cama reduz o uso impulsivo à noite sem depender de força de vontade.',
+      action: 'Ação (1 min): defina onde o celular vai ficar hoje antes de deitar e ative a proteção de bateria.'
+    },
+    {
+      day: 6,
+      title: 'Dia 6: Observar o que mudou',
+      concept: 'Comparar a intensidade antes e depois ajuda a perceber padrões reais em vez de suposições.',
+      action: 'Ação (1 min): revise a grade de 30 dias e os padrões observados na aba Registro.'
+    },
+    {
+      day: 7,
+      title: 'Dia 7: Revisar sem culpa',
+      concept: 'Autocrítica excessiva aumenta o estresse e favorece novas recaídas. Revisar o contexto gera ajustes práticos.',
+      action: 'Ação (1 min): escreva ou revise seu lembrete do eu lúcido na aba Plano.'
+    }
+  ];
+
+  const SOCIAL_PLAN_TEMPLATES = [
+    {
+      id: 'soc_1',
+      trigger: 'Solidão ou tédio',
+      ifText: 'eu abrir Instagram, TikTok ou YouTube Shorts por tédio',
+      thenText: 'fechar o aplicativo em 10 segundos e escolher uma atividade da minha lista offline'
+    },
+    {
+      id: 'soc_2',
+      trigger: 'Cansaço',
+      ifText: 'eu começar a rolar vídeos curtos na cama à noite',
+      thenText: 'bloquear a tela, colocar o aparelho longe da cama e beber um copo de água'
+    },
+    {
+      id: 'soc_3',
+      trigger: 'Estresse',
+      ifText: 'eu ficar sozinho no X ou redes sociais logo após o trabalho',
+      thenText: 'sair do cômodo por 3 minutos e fazer uma pausa sem tela'
+    }
+  ];
   const PBKDF2_ITERATIONS = 600000;
   const AUTO_LOCK_MS = 3 * 60 * 1000;
   const URGE_DURATION_SEC = 180;
+  const VALID_URGE_DURATIONS = [60, 180, 300];
+  const QUICK_MICRO_ACTIONS = [
+    'Coloque o celular fora do alcance das mãos por alguns minutos.',
+    'Vá até a cozinha e beba um copo de água devagar.',
+    'Lave o rosto e as mãos com água fria.',
+    'Mude de cômodo agora e deixe a porta aberta.',
+    'Faça cinco expirações lentas com os pés apoiados no chão.',
+    'Envie uma mensagem breve para alguém de confiança.',
+    'Faça uma tarefa manual curta por 2 minutos (arrumar a mesa ou lavar um copo).'
+  ];
   const SAFE_ID_RE = /^[a-z0-9_]{1,64}$/i;
   const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
   const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -90,7 +166,7 @@
       const androidMap = {
         battery: 'battery_optimization',
         dns: 'wireless',
-        apps: 'application_details',
+        apps: 'application',
         wellbeing: 'usage'
       };
       const iosMap = {
@@ -149,12 +225,38 @@
         const perm = await localNotif.requestPermissions();
         if (!perm || perm.display !== 'granted') return false;
         const parts = sw.start.split(':').map(Number);
+        if (typeof localNotif.createChannel === 'function') {
+          await localNotif.createChannel({
+            id: 'retomando_silencioso',
+            name: 'Lembrete discreto',
+            description: 'Aviso discreto de horário sensível sem som nem vibração padrão',
+            importance: 2,
+            sound: null,
+            vibration: false,
+            visibility: 0
+          }).catch(() => {});
+        }
+        if (typeof localNotif.registerActionTypes === 'function') {
+          await localNotif.registerActionTypes({
+            types: [
+              {
+                id: 'SENSITIVE_WINDOW_ACTIONS',
+                actions: [
+                  { id: 'im_ok', title: 'Estou bem', destructive: false, foreground: false },
+                  { id: 'open_urge', title: 'Abrir travessia', destructive: false, foreground: true }
+                ]
+              }
+            ]
+          }).catch(() => {});
+        }
         await localNotif.schedule({
           notifications: [
             {
               id: 1001,
-              title: 'Retomando o Controle',
-              body: 'Horário sensível iniciado. Abra para revisar seu plano.',
+              title: 'Lembrete de rotina',
+              body: 'Toque para revisar seu plano.',
+              channelId: 'retomando_silencioso',
+              actionTypeId: 'SENSITIVE_WINDOW_ACTIONS',
               schedule: {
                 on: { hour: parts[0], minute: parts[1] },
                 repeats: true,
@@ -166,6 +268,31 @@
         return true;
       } catch (_) {
         return false;
+      }
+    },
+    triggerHapticTransition: function () {
+      const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reduced) return;
+      const plugins = (window.Capacitor && window.Capacitor.Plugins) ? window.Capacitor.Plugins : {};
+      if (this.isNative() && plugins.Haptics && typeof plugins.Haptics.impact === 'function') {
+        plugins.Haptics.impact({ style: 'LIGHT' }).catch(() => {});
+        return;
+      }
+      if (navigator && typeof navigator.vibrate === 'function') {
+        try { navigator.vibrate(25); } catch (_) {}
+      }
+    },
+    initNativeListeners: function () {
+      const plugins = (window.Capacitor && window.Capacitor.Plugins) ? window.Capacitor.Plugins : {};
+      const localNotif = plugins.LocalNotifications;
+      if (this.isNative() && localNotif && typeof localNotif.addListener === 'function') {
+        localNotif.addListener('localNotificationActionPerformed', (ev) => {
+          const actionId = ev && ev.actionId ? ev.actionId : '';
+          if (actionId === 'open_urge') {
+            openUrgeFlow({ withoutUnlock: !isUnlocked });
+          }
+          // 'im_ok' apenas dispensa sem criar registro automático
+        }).catch(() => {});
       }
     }
   };
@@ -235,6 +362,8 @@
   const activeModalStack = [];
   let lastFocusedElement = null;
   let confirmCallback = null;
+  let confirmRequirePin = false;
+  let confirmDelayTimerId = null;
   let toastTimeoutId = null;
 
   // Estado dos formulários (sempre sem pré-seleção)
@@ -264,7 +393,13 @@
     outcome: null,
     matchedPlanId: null,
     isPaused: false,
-    soundEnabled: false,
+    audioMode: 'off',
+    hapticsActive: false,
+    ambientSource: null,
+    ambientGain: null,
+    durationSec: URGE_DURATION_SEC,
+    quickActionIdx: -1,
+    chosenAction: null,
     endAt: 0,
     remainingSec: URGE_DURATION_SEC,
     breathElapsedSec: 0,
@@ -283,6 +418,9 @@
     goal: null,
     windowEnabled: false
   };
+
+  let pactDraftAction = null;
+  let editingActivityId = null;
 
   /* ================= UTILITÁRIOS DE DATA E ID ================= */
   function getLocalDateKey(d) {
@@ -396,7 +534,22 @@
       urgeEvents: [],
       lapseLogs: [],
       planActivations: [],
-      wantLikeLogs: []
+      wantLikeLogs: [],
+      showEpisodeClock: false,
+      dailyPact: null,
+      personalActivities: [],
+      preTriggers: [],
+      guidedTrack: {
+        currentDay: 1,
+        completedDays: [],
+        skippedDays: [],
+        collapsed: false
+      },
+      lucidNote: {
+        text: '',
+        showInUrge: true
+      },
+      hapticsEnabled: false
     };
   }
 
@@ -410,7 +563,7 @@
     const base = getDefaultState();
     let discardedCount = 0;
 
-    if (strict && rawObj.schemaVersion !== undefined && rawObj.schemaVersion !== 1 && rawObj.schemaVersion !== 2) {
+    if (strict && rawObj.schemaVersion !== undefined && rawObj.schemaVersion !== 1 && rawObj.schemaVersion !== 2 && rawObj.schemaVersion !== 3 && rawObj.schemaVersion !== 4) {
       return { ok: false, error: 'Versão de backup não suportada.' };
     }
 
@@ -546,6 +699,8 @@
             planoId: isValidId(u.planoId) ? u.planoId : null,
             desfecho: normalizeOutcomeCode(u.desfecho),
             respiracaoSeg: respSec !== null ? respSec : 0,
+            duracaoEscolhidaSeg: VALID_URGE_DURATIONS.includes(Number(u.duracaoEscolhidaSeg)) ? Number(u.duracaoEscolhidaSeg) : URGE_DURATION_SEC,
+            acaoEscolhida: u.acaoEscolhida ? cleanStr(u.acaoEscolhida, 160) : null,
             completouTimer: Boolean(u.completouTimer)
           });
         }
@@ -634,6 +789,85 @@
         base.wantLikeLogs = outWL;
       }
     }
+
+    base.showEpisodeClock = Boolean(rawObj.showEpisodeClock);
+
+    if (rawObj.dailyPact && typeof rawObj.dailyPact === 'object' && !Array.isArray(rawObj.dailyPact)) {
+      const dp = rawObj.dailyPact;
+      const exp = Number(dp.expiresAt);
+      const tsP = Number(dp.ts);
+      const actText = cleanStr(dp.action || '', 120);
+      if (Number.isFinite(exp) && Number.isFinite(tsP) && actText) {
+        base.dailyPact = { active: Boolean(dp.active), ts: tsP, expiresAt: exp, action: actText };
+      } else if (strict) {
+        return { ok: false, error: 'Pacto de 24h inválido no backup.' };
+      } else {
+        discardedCount++;
+      }
+    }
+
+    if (rawObj.personalActivities !== undefined) {
+      if (!Array.isArray(rawObj.personalActivities)) {
+        if (strict) return { ok: false, error: 'Lista pessoal de atividades inválida.' };
+        discardedCount++;
+      } else {
+        const outAct = [];
+        for (let i = 0; i < rawObj.personalActivities.length && outAct.length < 5; i++) {
+          const item = rawObj.personalActivities[i];
+          const txt = item && typeof item.text === 'string' ? cleanStr(item.text, 100) : '';
+          if (!item || typeof item !== 'object' || !isValidId(item.id) || !txt) {
+            if (strict) return { ok: false, error: 'Atividade pessoal inválida no backup.' };
+            discardedCount++;
+            continue;
+          }
+          outAct.push({ id: item.id, text: txt });
+        }
+        base.personalActivities = outAct;
+      }
+    }
+
+    if (rawObj.preTriggers !== undefined) {
+      if (!Array.isArray(rawObj.preTriggers)) {
+        if (strict) return { ok: false, error: 'Lista de pré-gatilhos inválida.' };
+        discardedCount++;
+      } else {
+        const outPre = [];
+        for (let i = 0; i < rawObj.preTriggers.length; i++) {
+          const item = rawObj.preTriggers[i];
+          const beh = item && typeof item.behavior === 'string' ? cleanStr(item.behavior, 120) : '';
+          const act = item && typeof item.action === 'string' ? cleanStr(item.action, 160) : '';
+          if (!item || typeof item !== 'object' || !isValidId(item.id) || !beh || !act) {
+            if (strict) return { ok: false, error: 'Pré-gatilho inválido no backup.' };
+            discardedCount++;
+            continue;
+          }
+          outPre.push({ id: item.id, behavior: beh, action: act });
+        }
+        base.preTriggers = outPre;
+      }
+    }
+
+    if (rawObj.guidedTrack && typeof rawObj.guidedTrack === 'object' && !Array.isArray(rawObj.guidedTrack)) {
+      const gt = rawObj.guidedTrack;
+      const curD = clampInt(gt.currentDay, 1, 7);
+      const comp = Array.isArray(gt.completedDays) ? gt.completedDays.map((n) => clampInt(n, 1, 7)).filter((n) => n !== null) : [];
+      const skip = Array.isArray(gt.skippedDays) ? gt.skippedDays.map((n) => clampInt(n, 1, 7)).filter((n) => n !== null) : [];
+      base.guidedTrack = {
+        currentDay: curD !== null ? curD : 1,
+        completedDays: Array.from(new Set(comp)),
+        skippedDays: Array.from(new Set(skip)),
+        collapsed: Boolean(gt.collapsed)
+      };
+    }
+
+    if (rawObj.lucidNote && typeof rawObj.lucidNote === 'object' && !Array.isArray(rawObj.lucidNote)) {
+      base.lucidNote = {
+        text: cleanStr(rawObj.lucidNote.text || '', 280),
+        showInUrge: rawObj.lucidNote.showInUrge !== false
+      };
+    }
+
+    base.hapticsEnabled = Boolean(rawObj.hapticsEnabled);
 
     return { ok: true, state: base, discardedCount: discardedCount };
   }
@@ -754,6 +988,7 @@
 
   async function lockSessionNow() {
     if (!isPinProtected || !isUnlocked || isLockingSession) return;
+    stopAmbientAudio();
     isLockingSession = true;
     try {
       await saveQueue;
@@ -971,16 +1206,70 @@
     }
   }
 
+  function clearConfirmDelay() {
+    if (confirmDelayTimerId) {
+      clearInterval(confirmDelayTimerId);
+      confirmDelayTimerId = null;
+    }
+  }
+
   function openConfirm(config) {
+    clearConfirmDelay();
     document.getElementById('confirm-title').textContent = config.title || 'Confirmar ação';
     document.getElementById('confirm-message').textContent = config.message || '';
-    document.getElementById('btn-confirm-ok').textContent = config.okLabel || 'Confirmar';
+    const okBtn = document.getElementById('btn-confirm-ok');
+    const baseOkLabel = config.okLabel || 'Confirmar';
+    okBtn.textContent = baseOkLabel;
+    okBtn.disabled = false;
+
     const exportBtn = document.getElementById('btn-confirm-export-first');
     if (config.offerExport && appState && isUnlocked) {
       exportBtn.classList.remove('hidden');
     } else {
       exportBtn.classList.add('hidden');
     }
+
+    const planRem = document.getElementById('confirm-plan-reminder');
+    if (config.showPlanReminder && appState && isUnlocked) {
+      const activePlan = appState.plans.find((p) => p.active);
+      if (activePlan) {
+        planRem.textContent = 'Lembrete do seu plano: Se ' + activePlan.ifText + ', então ' + activePlan.thenText + '.';
+        planRem.classList.remove('hidden');
+      } else {
+        planRem.classList.add('hidden');
+      }
+    } else {
+      planRem.classList.add('hidden');
+    }
+
+    const pinWrap = document.getElementById('confirm-pin-wrap');
+    const pinInput = document.getElementById('confirm-pin-input');
+    const pinErr = document.getElementById('confirm-pin-error');
+    pinInput.value = '';
+    pinErr.classList.add('hidden');
+    confirmRequirePin = Boolean(config.requirePin && isPinProtected);
+    if (confirmRequirePin) {
+      pinWrap.classList.remove('hidden');
+    } else {
+      pinWrap.classList.add('hidden');
+    }
+
+    if (config.delaySec && config.delaySec > 0) {
+      let left = config.delaySec;
+      okBtn.disabled = true;
+      okBtn.textContent = baseOkLabel + ' (' + left + 's)';
+      confirmDelayTimerId = setInterval(() => {
+        left--;
+        if (left <= 0) {
+          clearConfirmDelay();
+          okBtn.disabled = false;
+          okBtn.textContent = baseOkLabel;
+        } else {
+          okBtn.textContent = baseOkLabel + ' (' + left + 's)';
+        }
+      }, 1000);
+    }
+
     confirmCallback = typeof config.onConfirm === 'function' ? config.onConfirm : null;
     openDialog('confirm-modal', { allowEscape: true });
   }
@@ -1215,6 +1504,60 @@
     return parts.join(' ');
   }
 
+  function renderGuidedTrack() {
+    if (!appState) return;
+    const card = document.getElementById('guided-track-card');
+    const collapsedBox = document.getElementById('guided-track-collapsed');
+    const gt = appState.guidedTrack || { currentDay: 1, completedDays: [], skippedDays: [], collapsed: false };
+
+    const doneCount = gt.completedDays.length;
+    if (gt.collapsed || doneCount >= 7) {
+      card.classList.add('hidden');
+      collapsedBox.classList.remove('hidden');
+      document.getElementById('btn-track-reopen').textContent = doneCount >= 7
+        ? 'Trilha de 7 dias concluída (rever)'
+        : 'Reabrir trilha de 7 dias (' + doneCount + ' de 7)';
+      return;
+    }
+
+    card.classList.remove('hidden');
+    collapsedBox.classList.add('hidden');
+
+    const dayInfo = GUIDED_TRACK_DAYS.find((d) => d.day === gt.currentDay) || GUIDED_TRACK_DAYS[0];
+    document.getElementById('track-day-title').textContent = dayInfo.title;
+    document.getElementById('track-progress-label').textContent = 'Dia ' + dayInfo.day + ' de 7';
+    document.getElementById('track-concept-text').textContent = dayInfo.concept;
+    document.getElementById('track-action-text').textContent = dayInfo.action;
+  }
+
+  function renderDailyPact() {
+    if (!appState) return;
+    const activeBox = document.getElementById('daily-pact-active');
+    const setupBox = document.getElementById('daily-pact-setup');
+    const timerEl = document.getElementById('daily-pact-timer');
+    const actionDisplay = document.getElementById('daily-pact-action-display');
+
+    const now = Date.now();
+    if (appState.dailyPact && appState.dailyPact.active && appState.dailyPact.expiresAt > now) {
+      const remMs = appState.dailyPact.expiresAt - now;
+      const hrs = Math.floor(remMs / 3600000);
+      const mins = Math.floor((remMs % 3600000) / 60000);
+      timerEl.textContent = 'Expira em ' + hrs + 'h ' + String(mins).padStart(2, '0') + 'm';
+      actionDisplay.textContent = 'Ação escolhida: ' + appState.dailyPact.action + '.';
+      activeBox.classList.remove('hidden');
+      setupBox.classList.add('hidden');
+    } else {
+      if (appState.dailyPact && appState.dailyPact.active && appState.dailyPact.expiresAt <= now) {
+        appState.dailyPact = null;
+        persistState();
+      }
+      timerEl.textContent = '';
+      activeBox.classList.add('hidden');
+      setupBox.classList.remove('hidden');
+      document.getElementById('btn-activate-pact').disabled = !pactDraftAction;
+    }
+  }
+
   function renderHojeTab() {
     if (!appState) return;
     const goalCopy = getGoalCopy(appState.goal);
@@ -1305,6 +1648,8 @@
       outcomeGroup.appendChild(btn);
     });
 
+    renderGuidedTrack();
+    renderDailyPact();
     evaluateSensitiveWindow();
     updateCheckinSaveButton();
   }
@@ -1333,6 +1678,153 @@
   }
 
   /* ================= RENDERIZAÇÃO: PLANO ================= */
+  function renderSocialPlanTemplates() {
+    if (!appState) return;
+    const list = document.getElementById('social-plan-templates');
+    list.textContent = '';
+    SOCIAL_PLAN_TEMPLATES.forEach((tpl) => {
+      const alreadyAdded = appState.plans.some((p) => p.ifText === tpl.ifText && p.thenText === tpl.thenText);
+      const li = document.createElement('li');
+      li.className = 'plain-list-item';
+
+      const p = document.createElement('p');
+      p.style.marginBottom = '0';
+      const b1 = document.createElement('strong');
+      b1.textContent = 'Se ';
+      const b2 = document.createElement('strong');
+      b2.textContent = ' Então ';
+      p.appendChild(b1);
+      p.appendChild(document.createTextNode(tpl.ifText + '.'));
+      p.appendChild(b2);
+      p.appendChild(document.createTextNode(tpl.thenText + '.'));
+      li.appendChild(p);
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = alreadyAdded ? 'btn-ghost btn-compact' : 'btn-outline btn-compact';
+      btn.textContent = alreadyAdded ? 'Já está nos seus planos' : 'Adicionar aos meus planos';
+      btn.disabled = alreadyAdded;
+      btn.dataset.addSocialPlan = tpl.id;
+      li.appendChild(btn);
+
+      list.appendChild(li);
+    });
+  }
+
+  function renderLucidNote() {
+    if (!appState) return;
+    const note = appState.lucidNote || { text: '', showInUrge: true };
+    const input = document.getElementById('lucid-note-input');
+    const statusEl = document.getElementById('lucid-note-status');
+    const toggleBtn = document.getElementById('btn-lucid-toggle-vis');
+    const delBtn = document.getElementById('btn-lucid-delete');
+
+    if (document.activeElement !== input) {
+      input.value = note.text || '';
+    }
+
+    if (note.text) {
+      statusEl.textContent = note.showInUrge ? 'Visível na travessia' : 'Oculto na travessia';
+      toggleBtn.classList.remove('hidden');
+      toggleBtn.textContent = note.showInUrge ? 'Ocultar na travessia' : 'Mostrar na travessia';
+      delBtn.classList.remove('hidden');
+    } else {
+      statusEl.textContent = 'Não definido';
+      toggleBtn.classList.add('hidden');
+      delBtn.classList.add('hidden');
+    }
+  }
+
+  function renderPersonalActivities() {
+    if (!appState) return;
+    const list = document.getElementById('personal-activities-list');
+    const countEl = document.getElementById('personal-activities-count');
+    const drawBtn = document.getElementById('btn-draw-activity');
+    const addBtn = document.getElementById('btn-add-activity');
+    list.textContent = '';
+
+    const items = appState.personalActivities || [];
+    countEl.textContent = items.length + ' de 5';
+    drawBtn.disabled = items.length === 0;
+    addBtn.textContent = editingActivityId ? 'Salvar edição' : 'Adicionar atividade';
+
+    if (items.length === 0) {
+      const li = document.createElement('li');
+      li.className = 'plain-list-item text-muted';
+      li.textContent = 'Nenhuma atividade cadastrada ainda. Use as sugestões abaixo ou escreva a sua.';
+      list.appendChild(li);
+      return;
+    }
+
+    items.forEach((item) => {
+      const li = document.createElement('li');
+      li.className = 'plain-list-item';
+      const row = document.createElement('div');
+      row.className = 'plain-list-row';
+
+      const txt = document.createElement('div');
+      txt.className = 'plain-list-content';
+      txt.textContent = item.text;
+      row.appendChild(txt);
+
+      const actions = document.createElement('div');
+      actions.className = 'btn-group';
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'btn-ghost btn-compact';
+      editBtn.textContent = 'Editar';
+      editBtn.dataset.editActivityId = item.id;
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'btn-ghost btn-compact';
+      delBtn.textContent = 'Excluir';
+      delBtn.dataset.deleteActivityId = item.id;
+      actions.appendChild(editBtn);
+      actions.appendChild(delBtn);
+      row.appendChild(actions);
+
+      li.appendChild(row);
+      list.appendChild(li);
+    });
+  }
+
+  function renderPreTriggers() {
+    if (!appState) return;
+    const list = document.getElementById('pre-triggers-list');
+    list.textContent = '';
+    const items = appState.preTriggers || [];
+
+    if (items.length === 0) {
+      const li = document.createElement('li');
+      li.className = 'plain-list-item text-muted';
+      li.textContent = 'Nenhum pré-gatilho registrado ainda.';
+      list.appendChild(li);
+      return;
+    }
+
+    items.forEach((item) => {
+      const li = document.createElement('li');
+      li.className = 'plain-list-item';
+      const row = document.createElement('div');
+      row.className = 'plain-list-row';
+
+      const info = document.createElement('div');
+      info.className = 'plain-list-content';
+      info.textContent = 'Quando eu começar a "' + item.behavior.toLowerCase() + '", vou ' + item.action + '.';
+      row.appendChild(info);
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'btn-ghost btn-compact';
+      delBtn.textContent = 'Excluir';
+      delBtn.dataset.deletePretriggerId = item.id;
+      row.appendChild(delBtn);
+
+      li.appendChild(row);
+      list.appendChild(li);
+    });
+  }
+
   function renderPlanoTab() {
     if (!appState) return;
     const list = document.getElementById('plans-list');
@@ -1488,6 +1980,10 @@
         ? 'Modo aplicativo nativo ativo: o horário sensível pode agendar notificação local do sistema.'
         : 'Rodando no navegador: os atalhos tentam abrir as configurações do aparelho e o lembrete aparece com o app aberto. Na versão APK, as notificações rodam pelo sistema.';
     }
+    renderSocialPlanTemplates();
+    renderLucidNote();
+    renderPersonalActivities();
+    renderPreTriggers();
   }
 
   /* ================= RENDERIZAÇÃO: REGISTRO (MINI-CURVAS E GRÁFICO 14D) ================= */
@@ -1703,12 +2199,547 @@
     }
   }
 
+  function render30DayGridAndClock() {
+    if (!appState) return;
+    const container = document.getElementById('grid-30d-container');
+    const summaryEl = document.getElementById('grid-30d-summary');
+    container.textContent = '';
+
+    const today = new Date();
+    today.setHours(12, 0, 0, 0);
+    const days = [];
+    for (let i = 29; i >= 0; i--) {
+      days.push(getLocalDateKey(new Date(today.getTime() - i * 86400000)));
+    }
+    const daySet = new Set(days);
+
+    const checkinDays = new Set();
+    const urgeDays = new Set();
+    const lapseDays = new Set();
+    let urgeCount30 = 0;
+
+    appState.checkins.forEach((c) => {
+      if (daySet.has(c.date)) checkinDays.add(c.date);
+    });
+    appState.urgeEvents.forEach((u) => {
+      if (daySet.has(u.date)) {
+        urgeDays.add(u.date);
+        urgeCount30++;
+      }
+    });
+    appState.lapseLogs.forEach((l) => {
+      if (daySet.has(l.date)) lapseDays.add(l.date);
+    });
+
+    let activeDaysCount = 0;
+
+    days.forEach((dk) => {
+      const hasC = checkinDays.has(dk);
+      const hasU = urgeDays.has(dk);
+      const hasL = lapseDays.has(dk);
+      const typesCount = (hasC ? 1 : 0) + (hasU ? 1 : 0) + (hasL ? 1 : 0);
+
+      let cls = 'day-cell day-empty';
+      let statusDesc = 'sem registro';
+      if (typesCount > 1) {
+        cls = 'day-cell day-multi';
+        statusDesc = 'mais de uma atividade registrada';
+        activeDaysCount++;
+      } else if (hasL) {
+        cls = 'day-cell day-lapse';
+        statusDesc = 'lapso revisado';
+        activeDaysCount++;
+      } else if (hasU) {
+        cls = 'day-cell day-urge';
+        statusDesc = 'travessia registrada';
+        activeDaysCount++;
+      } else if (hasC) {
+        cls = 'day-cell day-checkin';
+        statusDesc = 'check-in realizado';
+        activeDaysCount++;
+      }
+
+      const cell = document.createElement('div');
+      cell.className = cls;
+      cell.setAttribute('role', 'listitem');
+      cell.setAttribute('aria-label', formatDateBr(dk) + ': ' + statusDesc);
+      cell.textContent = dk.slice(8, 10);
+      container.appendChild(cell);
+    });
+
+    summaryEl.textContent = 'Nos últimos 30 dias, você registrou observações em ' + activeDaysCount + (activeDaysCount === 1 ? ' dia' : ' dias') + ' e atravessou ' + urgeCount30 + (urgeCount30 === 1 ? ' momento de vontade.' : ' momentos de vontade.');
+
+    // Relógio opcional desde o último episódio
+    const toggleBtn = document.getElementById('btn-toggle-clock');
+    const clockBox = document.getElementById('episode-clock-box');
+    const showClock = Boolean(appState.showEpisodeClock);
+    toggleBtn.setAttribute('aria-pressed', showClock ? 'true' : 'false');
+    toggleBtn.textContent = showClock ? 'Ocultar tempo desde o último episódio' : 'Mostrar tempo desde o último episódio';
+
+    if (!showClock) {
+      clockBox.classList.add('hidden');
+      return;
+    }
+
+    clockBox.classList.remove('hidden');
+    let lastEpisodeTs = null;
+    appState.urgeEvents.forEach((u) => {
+      if (u.desfecho === 'usei' && (!lastEpisodeTs || u.ts > lastEpisodeTs)) {
+        lastEpisodeTs = u.ts;
+      }
+    });
+    appState.lapseLogs.forEach((l) => {
+      if (!lastEpisodeTs || l.ts > lastEpisodeTs) {
+        lastEpisodeTs = l.ts;
+      }
+    });
+    appState.checkins.forEach((c) => {
+      const low = (c.outcome || '').toLowerCase();
+      if (low.includes('houve') || low.includes('acima') || low.includes('fora do que')) {
+        if (!lastEpisodeTs || c.ts > lastEpisodeTs) lastEpisodeTs = c.ts;
+      }
+    });
+
+    const mainClockEl = document.getElementById('episode-clock-main');
+    const ctxClockEl = document.getElementById('episode-clock-context');
+
+    if (!lastEpisodeTs) {
+      mainClockEl.textContent = 'Nenhum episódio registrado nos seus dados.';
+    } else {
+      const diffMs = Math.max(0, Date.now() - lastEpisodeTs);
+      const totalHours = Math.floor(diffMs / 3600000);
+      const dCount = Math.floor(totalHours / 24);
+      const hCount = totalHours % 24;
+      mainClockEl.textContent = dCount + (dCount === 1 ? ' dia e ' : ' dias e ') + hCount + (hCount === 1 ? ' hora desde o último episódio.' : ' horas desde o último episódio.');
+    }
+    ctxClockEl.textContent = activeDaysCount + ' de 30 dias com observação ou travessia.';
+  }
+
+  function renderSkillMilestones() {
+    if (!appState) return;
+    const list = document.getElementById('milestones-list');
+    list.textContent = '';
+
+    const urges = appState.urgeEvents || [];
+    const checkins = appState.checkins || [];
+    const lapses = appState.lapseLogs || [];
+    const acts = appState.planActivations || [];
+    const hasBarrier = (appState.frictionChecked || []).length > 0;
+
+    const dropsCount = urges.filter((u) => typeof u.intensidadeDepois === 'number' && u.intensidadeDepois < u.intensidadeAntes).length;
+    const delayedCount = urges.filter((u) => u.desfecho === 'adiei').length;
+    const leftScreenCount = urges.filter((u) => u.desfecho === 'sai_da_tela').length;
+    const barrierNights = hasBarrier ? new Set(checkins.map((c) => c.date)).size : 0;
+
+    const milestones = [
+      {
+        title: 'Você praticou uma resposta diferente em 5 momentos',
+        current: urges.length,
+        target: 5
+      },
+      {
+        title: '5 travessias com queda de intensidade',
+        current: dropsCount,
+        target: 5
+      },
+      {
+        title: '7 check-ins diários registrados',
+        current: checkins.length,
+        target: 7
+      },
+      {
+        title: '3 revisões pós-lapso feitas sem autocrítica punitiva',
+        current: lapses.length,
+        target: 3
+      },
+      {
+        title: '3 ativações de plano Se-Então',
+        current: acts.length,
+        target: 3
+      },
+      {
+        title: '3 noites com pelo menos uma barreira física ativa',
+        current: barrierNights,
+        target: 3
+      },
+      {
+        title: 'Primeira vez que adiou um impulso',
+        current: delayedCount,
+        target: 1
+      },
+      {
+        title: 'Primeira vez que saiu da tela durante a vontade',
+        current: leftScreenCount,
+        target: 1
+      }
+    ];
+
+    milestones.forEach((m) => {
+      const done = m.current >= m.target;
+      const li = document.createElement('li');
+      li.className = 'plain-list-item';
+      const row = document.createElement('div');
+      row.className = 'plain-list-row';
+
+      const info = document.createElement('div');
+      info.className = 'plain-list-content';
+      info.textContent = m.title;
+
+      const tag = document.createElement('span');
+      tag.className = 'status-tag tabular';
+      tag.textContent = done ? 'Praticado' : Math.min(m.current, m.target) + ' de ' + m.target;
+      if (done) {
+        tag.style.borderColor = 'var(--acao)';
+        tag.style.color = 'var(--acao)';
+      }
+
+      row.appendChild(info);
+      row.appendChild(tag);
+      li.appendChild(row);
+      list.appendChild(li);
+    });
+  }
+
+  function computeLocalInsightsData(daysLimit) {
+    const now = Date.now();
+    const cutoff = daysLimit ? now - daysLimit * 86400000 : 0;
+    const urges = (appState.urgeEvents || []).filter((u) => u.ts >= cutoff);
+    const checkins = (appState.checkins || []).filter((c) => c.ts >= cutoff);
+    const lapses = (appState.lapseLogs || []).filter((l) => l.ts >= cutoff);
+
+    const timeSlots = [
+      { key: 'madrugada', label: '00h às 06h', count: 0 },
+      { key: 'manha', label: '06h às 12h', count: 0 },
+      { key: 'tarde', label: '12h às 18h', count: 0 },
+      { key: 'noite', label: '18h às 22h', count: 0 },
+      { key: 'tarde_noite', label: '22h às 00h', count: 0 }
+    ];
+    const weekdays = [
+      { idx: 1, label: 'Seg', full: 'segundas', count: 0 },
+      { idx: 2, label: 'Ter', full: 'terças', count: 0 },
+      { idx: 3, label: 'Qua', full: 'quartas', count: 0 },
+      { idx: 4, label: 'Qui', full: 'quintas', count: 0 },
+      { idx: 5, label: 'Sex', full: 'sextas', count: 0 },
+      { idx: 6, label: 'Sáb', full: 'sábados', count: 0 },
+      { idx: 0, label: 'Dom', full: 'domingos', count: 0 }
+    ];
+
+    const timeEvents = urges.concat(lapses);
+    timeEvents.forEach((ev) => {
+      const d = new Date(ev.ts);
+      const h = d.getHours();
+      if (h < 6) timeSlots[0].count++;
+      else if (h < 12) timeSlots[1].count++;
+      else if (h < 18) timeSlots[2].count++;
+      else if (h < 22) timeSlots[3].count++;
+      else timeSlots[4].count++;
+
+      const wd = d.getDay();
+      const wdObj = weekdays.find((w) => w.idx === wd);
+      if (wdObj) wdObj.count++;
+    });
+
+    // Relações sono, estresse e emoção (check-ins)
+    const sleepGroups = { Ruim: [], Regular: [], Bom: [] };
+    const stressHigh = [];
+    const stressLow = [];
+    const emotionGroups = {};
+
+    checkins.forEach((c) => {
+      if (sleepGroups[c.sleep]) sleepGroups[c.sleep].push(c.urge);
+      if (c.stress >= 6) stressHigh.push(c.urge);
+      else if (c.stress <= 4) stressLow.push(c.urge);
+      if (c.emotion) {
+        if (!emotionGroups[c.emotion]) emotionGroups[c.emotion] = [];
+        emotionGroups[c.emotion].push(c.urge);
+      }
+    });
+
+    // Ranking de ações / planos que reduziram intensidade
+    const actionStats = {};
+    urges.forEach((u) => {
+      if (typeof u.intensidadeDepois !== 'number') return;
+      const drop = u.intensidadeAntes - u.intensidadeDepois;
+      let label = u.acaoEscolhida;
+      if (!label && u.planoId) {
+        const p = (appState.plans || []).find((x) => x.id === u.planoId);
+        if (p) label = 'Plano: ' + p.thenText;
+      }
+      if (!label) return;
+      if (!actionStats[label]) actionStats[label] = { label: label, drops: [] };
+      actionStats[label].drops.push(drop);
+    });
+
+    const rankedActions = Object.values(actionStats)
+      .map((st) => ({
+        label: st.label,
+        n: st.drops.length,
+        avgDrop: st.drops.reduce((a, b) => a + b, 0) / st.drops.length
+      }))
+      .sort((a, b) => b.avgDrop - a.avgDrop);
+
+    return {
+      urges: urges,
+      checkins: checkins,
+      lapses: lapses,
+      timeEventsCount: timeEvents.length,
+      timeSlots: timeSlots,
+      weekdays: weekdays,
+      sleepGroups: sleepGroups,
+      stressHigh: stressHigh,
+      stressLow: stressLow,
+      emotionGroups: emotionGroups,
+      rankedActions: rankedActions
+    };
+  }
+
+  function avgArr(arr) {
+    if (!arr || arr.length === 0) return null;
+    return arr.reduce((a, b) => a + b, 0) / arr.length;
+  }
+
+  function fmtPtNum(num) {
+    return (Math.round(num * 10) / 10).toFixed(1).replace('.', ',');
+  }
+
+  function renderHeatBars(container, items, emptyText) {
+    container.textContent = '';
+    const maxVal = items.reduce((m, it) => Math.max(m, it.count), 0);
+    if (maxVal === 0) {
+      const p = document.createElement('p');
+      p.className = 'text-muted';
+      p.textContent = emptyText;
+      container.appendChild(p);
+      return;
+    }
+
+    items.forEach((it) => {
+      const row = document.createElement('div');
+      row.className = 'heat-row';
+
+      const lbl = document.createElement('span');
+      lbl.textContent = it.label;
+
+      const track = document.createElement('div');
+      track.className = 'heat-bar-track';
+      track.setAttribute('aria-hidden', 'true');
+
+      const fill = document.createElement('div');
+      const pct = Math.round((it.count / maxVal) * 100);
+      fill.className = it.count === maxVal && maxVal >= 2 ? 'heat-bar-fill heat-peak' : 'heat-bar-fill';
+      fill.style.width = pct + '%';
+      track.appendChild(fill);
+
+      const cnt = document.createElement('span');
+      cnt.className = 'tabular text-support';
+      cnt.style.textAlign = 'right';
+      cnt.textContent = String(it.count);
+
+      row.appendChild(lbl);
+      row.appendChild(track);
+      row.appendChild(cnt);
+      container.appendChild(row);
+    });
+  }
+
+  function renderLocalInsights() {
+    if (!appState) return;
+    const data = computeLocalInsightsData(null);
+
+    const summaryEl = document.getElementById('heatmap-summary-text');
+    if (data.timeEventsCount < 3) {
+      summaryEl.textContent = 'Ainda não há amostra suficiente para identificar faixas horárias predominantes (atual: ' + data.timeEventsCount + ' de pelo menos 3 registros).';
+    } else {
+      const topSlot = data.timeSlots.slice().sort((a, b) => b.count - a.count)[0];
+      const topDays = data.weekdays.slice().sort((a, b) => b.count - a.count).filter((d) => d.count > 0).slice(0, 2);
+      const daysStr = topDays.map((d) => d.full).join(' e ');
+      summaryEl.textContent = 'Nos seus registros (n = ' + data.timeEventsCount + '), a maior concentração ocorreu entre ' + topSlot.label + (daysStr ? ', principalmente às ' + daysStr + '.' : '.');
+    }
+
+    renderHeatBars(
+      document.getElementById('heatmap-hours-container'),
+      data.timeSlots,
+      'Sem registros com horário suficiente para exibir o mapa.'
+    );
+    renderHeatBars(
+      document.getElementById('heatmap-weekdays-container'),
+      data.weekdays,
+      'Sem registros suficientes por dia da semana.'
+    );
+
+    // Relações observadas
+    const corrList = document.getElementById('correlations-list');
+    corrList.textContent = '';
+
+    function addCorrItem(text) {
+      const li = document.createElement('li');
+      li.className = 'plain-list-item text-muted';
+      li.textContent = text;
+      corrList.appendChild(li);
+    }
+
+    // Sono x Vontade
+    const badSleep = data.sleepGroups.Ruim;
+    const betterSleep = data.sleepGroups.Regular.concat(data.sleepGroups.Bom);
+    if (badSleep.length >= 2 && betterSleep.length >= 2) {
+      addCorrItem(
+        'Sono e vontade (padrão observado): nos ' + badSleep.length + ' dias com sono ruim, sua vontade média foi ' + fmtPtNum(avgArr(badSleep)) + '. Nos ' + betterSleep.length + ' dias com sono regular ou bom, foi ' + fmtPtNum(avgArr(betterSleep)) + '.'
+      );
+    } else {
+      addCorrItem('Sono e vontade: ainda não há amostra suficiente (precisa de pelo menos 2 dias com sono ruim e 2 com sono melhor).');
+    }
+
+    // Estresse x Vontade
+    if (data.stressHigh.length >= 2 && data.stressLow.length >= 2) {
+      addCorrItem(
+        'Estresse e vontade (nos seus registros): nos ' + data.stressHigh.length + ' dias com estresse alto (6+), a vontade média foi ' + fmtPtNum(avgArr(data.stressHigh)) + '. Nos ' + data.stressLow.length + ' dias com estresse baixo (0 a 4), foi ' + fmtPtNum(avgArr(data.stressLow)) + '.'
+      );
+    } else {
+      addCorrItem('Estresse e vontade: ainda não há amostra suficiente para comparar dias de estresse alto e baixo.');
+    }
+
+    // Emoção x Vontade
+    const emoEntries = Object.keys(data.emotionGroups)
+      .map((k) => ({ emo: k, n: data.emotionGroups[k].length, avg: avgArr(data.emotionGroups[k]) }))
+      .filter((e) => e.n >= 2)
+      .sort((a, b) => b.avg - a.avg);
+    if (emoEntries.length > 0) {
+      const topE = emoEntries[0];
+      addCorrItem(
+        'Estado predominante e vontade (padrão observado): nos ' + topE.n + ' dias marcados como "' + topE.emo + '", a vontade média foi ' + fmtPtNum(topE.avg) + '.'
+      );
+    } else {
+      addCorrItem('Estado predominante e vontade: ainda não há amostra suficiente (ao menos 2 registros no mesmo estado).');
+    }
+
+    // Ranking de ações
+    const rankList = document.getElementById('actions-ranking-list');
+    rankList.textContent = '';
+    if (data.rankedActions.length === 0) {
+      const li = document.createElement('li');
+      li.className = 'plain-list-item text-muted';
+      li.textContent = 'Ainda não há travessias suficientes com ação escolhida e intensidade antes/depois para montar o ranking.';
+      rankList.appendChild(li);
+    } else {
+      data.rankedActions.slice(0, 5).forEach((act) => {
+        const li = document.createElement('li');
+        li.className = 'plain-list-item text-muted tabular';
+        const verb = act.avgDrop >= 0 ? 'queda média de ' + fmtPtNum(act.avgDrop) : 'aumento médio de ' + fmtPtNum(Math.abs(act.avgDrop));
+        li.textContent = act.label + ': ' + verb + ' pontos em ' + act.n + (act.n === 1 ? ' registro.' : ' registros.');
+        rankList.appendChild(li);
+      });
+    }
+  }
+
+  function generateTherapyReportText() {
+    if (!appState) return '';
+    const selected = {};
+    document.querySelectorAll('[data-report-sec]').forEach((cb) => {
+      selected[cb.dataset.reportSec] = cb.checked;
+    });
+
+    const data = computeLocalInsightsData(30);
+    const today = new Date();
+    const start30 = new Date(today.getTime() - 29 * 86400000);
+    const lines = [];
+
+    lines.push('RESUMO DE REGISTROS PESSOAIS — RETOMANDO O CONTROLE');
+    lines.push('Este resumo descreve registros pessoais e não é um diagnóstico.');
+    lines.push('------------------------------------------------------------');
+
+    if (selected.period) {
+      lines.push('Período analisado: ' + formatDateBr(getLocalDateKey(start30)) + ' a ' + formatDateBr(getLocalDateKey(today)) + ' (últimos 30 dias)');
+    }
+    if (selected.checkins) {
+      lines.push('Check-ins diários registrados: ' + data.checkins.length);
+    }
+    if (selected.urges) {
+      lines.push('Travessias de impulso registradas: ' + data.urges.length);
+    }
+    if (selected.averages) {
+      const avgUrgeC = avgArr(data.checkins.map((c) => c.urge));
+      const avgStressC = avgArr(data.checkins.map((c) => c.stress));
+      const avgBeforeU = avgArr(data.urges.map((u) => u.intensidadeAntes));
+      lines.push('');
+      lines.push('MÉDIAS DE INTENSIDADE (0 a 10):');
+      lines.push('- Vontade nos check-ins: ' + (avgUrgeC !== null ? fmtPtNum(avgUrgeC) + ' (n = ' + data.checkins.length + ')' : 'sem dados'));
+      lines.push('- Estresse nos check-ins: ' + (avgStressC !== null ? fmtPtNum(avgStressC) + ' (n = ' + data.checkins.length + ')' : 'sem dados'));
+      lines.push('- Intensidade inicial nas travessias: ' + (avgBeforeU !== null ? fmtPtNum(avgBeforeU) + ' (n = ' + data.urges.length + ')' : 'sem dados'));
+    }
+    if (selected.hours) {
+      lines.push('');
+      lines.push('HORÁRIOS MAIS FREQUENTES (n = ' + data.timeEventsCount + '):');
+      data.timeSlots.forEach((s) => {
+        if (s.count > 0) lines.push('- ' + s.label + ': ' + s.count + ' registro(s)');
+      });
+      if (data.timeEventsCount === 0) lines.push('- Sem registros no período.');
+    }
+    if (selected.weekdays) {
+      lines.push('');
+      lines.push('DISTRIBUIÇÃO POR DIA DA SEMANA:');
+      const wdParts = data.weekdays.filter((w) => w.count > 0).map((w) => w.label + ': ' + w.count);
+      lines.push(wdParts.length > 0 ? '- ' + wdParts.join(' | ') : '- Sem registros no período.');
+    }
+    if (selected.triggers) {
+      const tCounts = {};
+      data.urges.forEach((u) => { if (u.gatilho) tCounts[u.gatilho] = (tCounts[u.gatilho] || 0) + 1; });
+      data.lapses.forEach((l) => { if (l.trigger) tCounts[l.trigger] = (tCounts[l.trigger] || 0) + 1; });
+      const keys = Object.keys(tCounts).sort((a, b) => tCounts[b] - tCounts[a]);
+      lines.push('');
+      lines.push('GATILHOS CITADOS:');
+      if (keys.length === 0) lines.push('- Nenhum gatilho registrado.');
+      else keys.forEach((k) => lines.push('- ' + k + ': ' + tCounts[k] + ' vez(es)'));
+    }
+    if (selected.deltas) {
+      const diffs = data.urges.filter((u) => typeof u.intensidadeDepois === 'number').map((u) => u.intensidadeDepois - u.intensidadeAntes);
+      lines.push('');
+      lines.push('VARIAÇÃO ANTES / DEPOIS NAS TRAVESSIAS:');
+      lines.push(diffs.length > 0 ? '- Variação média: ' + formatVariation(avgArr(diffs)) + ' (n = ' + diffs.length + ')' : '- Sem registros completos antes/depois.');
+    }
+    if (selected.actions) {
+      lines.push('');
+      lines.push('AÇÕES QUE MAIS AJUDARAM:');
+      if (data.rankedActions.length === 0) {
+        lines.push('- Sem amostra suficiente no período.');
+      } else {
+        data.rankedActions.slice(0, 5).forEach((a) => {
+          lines.push('- ' + a.label + ': variação média de ' + fmtPtNum(-a.avgDrop) + ' pts (n = ' + a.n + ')');
+        });
+      }
+    }
+    if (selected.lapses) {
+      lines.push('');
+      lines.push('REVISÕES PÓS-LAPSO (24h): ' + data.lapses.length);
+      data.lapses.slice(0, 10).forEach((l) => {
+        const det = [l.trigger, l.barrier ? 'barreira: ' + l.barrier : '', l.adjustment ? 'ajuste: ' + l.adjustment : ''].filter(Boolean).join(' | ');
+        lines.push('- ' + formatDateBr(l.date) + ': ' + det);
+      });
+    }
+    if (selected.notes) {
+      const personal = cleanStr(document.getElementById('therapy-personal-notes').value, 500);
+      if (personal) {
+        lines.push('');
+        lines.push('OBSERVAÇÕES PESSOAIS:');
+        lines.push(personal);
+      }
+    }
+
+    lines.push('');
+    lines.push('------------------------------------------------------------');
+    lines.push('Gerado localmente em ' + formatDateBr(getLocalDateKey(today)) + '. Este resumo descreve registros pessoais e não é um diagnóstico.');
+    return lines.join('
+');
+  }
+
   function renderRegistroTab() {
     if (!appState) return;
     document.getElementById('registro-weekly-text').textContent = computeWeeklyReviewText();
     document.getElementById('review-24h-title').textContent = getGoalCopy(appState.goal).reviewTitle;
 
+    render30DayGridAndClock();
+    renderSkillMilestones();
     render14CalendarDaysChart();
+    renderLocalInsights();
 
     // Travessias registradas com mini-curvas SVG
     const urgeList = document.getElementById('urge-history-list');
@@ -1912,6 +2943,13 @@
       document.getElementById('btn-lock-now').classList.add('hidden');
     }
 
+    const hapBtn = document.getElementById('btn-toggle-haptics');
+    if (hapBtn) {
+      const on = Boolean(appState.hapticsEnabled);
+      hapBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      hapBtn.textContent = on ? 'Vibração ligada' : 'Vibração desligada';
+    }
+
     // Objetivo
     document.querySelectorAll('[data-goal-val]').forEach((btn) => {
       btn.setAttribute('aria-pressed', btn.dataset.goalVal === appState.goal ? 'true' : 'false');
@@ -2049,26 +3087,107 @@
     }
   }
 
-  function playGentleTone(freq) {
-    if (!urgeFlow.soundEnabled) return;
+  function ensureAudioContext() {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!urgeFlow.audioCtx) urgeFlow.audioCtx = new AudioCtx();
+    if (urgeFlow.audioCtx.state === 'suspended') {
+      urgeFlow.audioCtx.resume().catch(() => {});
+    }
+    return urgeFlow.audioCtx;
+  }
+
+  function stopAmbientAudio() {
     try {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtx) return;
-      if (!urgeFlow.audioCtx) urgeFlow.audioCtx = new AudioCtx();
-      if (urgeFlow.audioCtx.state === 'suspended') {
-        urgeFlow.audioCtx.resume().catch(() => {});
+      if (urgeFlow.ambientSource) {
+        urgeFlow.ambientSource.stop();
+        urgeFlow.ambientSource.disconnect();
+        urgeFlow.ambientSource = null;
       }
-      const osc = urgeFlow.audioCtx.createOscillator();
-      const gain = urgeFlow.audioCtx.createGain();
+      if (urgeFlow.ambientGain) {
+        urgeFlow.ambientGain.disconnect();
+        urgeFlow.ambientGain = null;
+      }
+    } catch (_) {
+      urgeFlow.ambientSource = null;
+      urgeFlow.ambientGain = null;
+    }
+  }
+
+  function startAmbientAudio(mode) {
+    stopAmbientAudio();
+    if (mode !== 'rain' && mode !== 'brown') return;
+    try {
+      const ctx = ensureAudioContext();
+      if (!ctx) return;
+      const sampleRate = ctx.sampleRate || 44100;
+      const bufferLen = sampleRate * 3;
+      const buffer = ctx.createBuffer(1, bufferLen, sampleRate);
+      const data = buffer.getChannelData(0);
+
+      if (mode === 'brown') {
+        let lastOut = 0.0;
+        for (let i = 0; i < bufferLen; i++) {
+          const white = Math.random() * 2 - 1;
+          lastOut = (lastOut + 0.02 * white) / 1.02;
+          data[i] = lastOut * 2.8;
+        }
+      } else {
+        // Chuva suave (ruído filtrado com leve variação)
+        let b0 = 0, b1 = 0, b2 = 0;
+        for (let i = 0; i < bufferLen; i++) {
+          const white = Math.random() * 2 - 1;
+          b0 = 0.997 * b0 + white * 0.029;
+          b1 = 0.985 * b1 + white * 0.032;
+          b2 = 0.950 * b2 + white * 0.048;
+          data[i] = (b0 + b1 + b2 + white * 0.02) * 1.4;
+        }
+      }
+
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+      src.loop = true;
+
+      const filter = ctx.createBiquadFilter();
+      if (mode === 'brown') {
+        filter.type = 'lowpass';
+        filter.frequency.value = 340;
+      } else {
+        filter.type = 'bandpass';
+        filter.frequency.value = 1100;
+        filter.Q.value = 0.55;
+      }
+
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.001, ctx.currentTime);
+      gain.gain.linearRampToValueAtTime(mode === 'brown' ? 0.14 : 0.09, ctx.currentTime + 0.4);
+
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      src.start();
+
+      urgeFlow.ambientSource = src;
+      urgeFlow.ambientGain = gain;
+    } catch (_) {}
+  }
+
+  function playGentleTone(freq) {
+    if (urgeFlow.audioMode !== 'tone') return;
+    try {
+      const ctx = ensureAudioContext();
+      if (!ctx) return;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
       osc.type = 'sine';
       osc.frequency.value = freq;
-      gain.gain.setValueAtTime(0.0001, urgeFlow.audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.05, urgeFlow.audioCtx.currentTime + 0.08);
-      gain.gain.exponentialRampToValueAtTime(0.0001, urgeFlow.audioCtx.currentTime + 0.45);
+      gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.05, ctx.currentTime + 0.08);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.45);
       osc.connect(gain);
-      gain.connect(urgeFlow.audioCtx.destination);
+      gain.connect(ctx.destination);
       osc.start();
-      osc.stop(urgeFlow.audioCtx.currentTime + 0.5);
+      osc.stop(ctx.currentTime + 0.5);
     } catch (_) {}
   }
 
@@ -2082,9 +3201,12 @@
     });
 
     if (stepNum === 2) {
+      const minsLbl = Math.round(urgeFlow.durationSec / 60);
+      document.getElementById('urge-step-2-title').textContent = 'Fique aqui por ' + minsLbl + (minsLbl === 1 ? ' minuto' : ' minutos');
       startUrgeTimer();
     } else {
       stopUrgeTimerLoops();
+      stopAmbientAudio();
       releaseScreenWakeLock();
     }
 
@@ -2103,8 +3225,11 @@
     urgeFlow.outcome = null;
     urgeFlow.matchedPlanId = null;
     urgeFlow.isPaused = false;
-    urgeFlow.remainingSec = URGE_DURATION_SEC;
+    urgeFlow.durationSec = VALID_URGE_DURATIONS.includes(opts.durationSec) ? opts.durationSec : URGE_DURATION_SEC;
+    urgeFlow.remainingSec = urgeFlow.durationSec;
     urgeFlow.breathElapsedSec = 0;
+    urgeFlow.quickActionIdx = -1;
+    urgeFlow.chosenAction = null;
     urgeFlow.lastAnnouncedBucket = null;
     urgeFlow.lastPhase = null;
 
@@ -2114,9 +3239,47 @@
     document.getElementById('urge-intensity-before-val').textContent = urgeFlow.intensityBefore !== null ? urgeFlow.intensityBefore + '/10' : '—';
     document.getElementById('btn-urge-to-2').disabled = urgeFlow.intensityBefore === null;
 
+    // Reset áudio (inicia apenas após ação do usuário) e haptics
+    urgeFlow.audioMode = 'off';
+    stopAmbientAudio();
+    document.querySelectorAll('[data-audio-mode]').forEach((b) => {
+      b.setAttribute('aria-pressed', b.dataset.audioMode === 'off' ? 'true' : 'false');
+    });
+    urgeFlow.hapticsActive = Boolean(!urgeFlow.withoutUnlock && isUnlocked && appState && appState.hapticsEnabled);
+    const hapUrgeBtn = document.getElementById('btn-urge-haptics');
+    hapUrgeBtn.setAttribute('aria-pressed', urgeFlow.hapticsActive ? 'true' : 'false');
+    hapUrgeBtn.textContent = urgeFlow.hapticsActive ? 'Vibração: ligada' : 'Vibração: desligada';
+
+    // Lembrete do eu lúcido (nunca exibir quando bloqueado sem PIN)
+    const showLucid = Boolean(!urgeFlow.withoutUnlock && isUnlocked && appState && appState.lucidNote && appState.lucidNote.text && appState.lucidNote.showInUrge);
+    [1, 2].forEach((n) => {
+      const box = document.getElementById('urge-lucid-box-' + n);
+      const txt = document.getElementById('urge-lucid-text-' + n);
+      if (showLucid) {
+        txt.textContent = appState.lucidNote.text;
+        box.classList.remove('hidden');
+      } else {
+        box.classList.add('hidden');
+      }
+    });
+
+    // Reset duração (padrão 3 min)
+    document.querySelectorAll('[data-urge-duration]').forEach((b) => {
+      b.setAttribute('aria-pressed', Number(b.dataset.urgeDuration) === urgeFlow.durationSec ? 'true' : 'false');
+    });
+
     // Reset passo 3 e 4
     document.querySelectorAll('[data-urge-trigger]').forEach((b) => b.setAttribute('aria-pressed', 'false'));
     document.getElementById('urge-plan-suggestion-box').classList.add('hidden');
+    document.getElementById('urge-quick-action-text').classList.add('hidden');
+    document.getElementById('urge-quick-action-text').textContent = '';
+    document.getElementById('btn-urge-swap-action').classList.add('hidden');
+    const drawPersBtn = document.getElementById('btn-urge-draw-personal');
+    if (!urgeFlow.withoutUnlock && isUnlocked && appState && (appState.personalActivities || []).length > 0) {
+      drawPersBtn.classList.remove('hidden');
+    } else {
+      drawPersBtn.classList.add('hidden');
+    }
 
     document.getElementById('urge-intensity-after').value = '5';
     document.getElementById('urge-intensity-after-val').textContent = '—';
@@ -2151,7 +3314,8 @@
     // Anúncio acessível a cada 30 segundos e no fim
     const bucket = Math.floor(urgeFlow.remainingSec / 30);
     if (urgeFlow.remainingSec === 0) {
-      document.getElementById('urge-timer-sr').textContent = 'Tempo de 3 minutos concluído.';
+      const doneMins = Math.round(urgeFlow.durationSec / 60);
+      document.getElementById('urge-timer-sr').textContent = 'Tempo de ' + doneMins + (doneMins === 1 ? ' minuto concluído.' : ' minutos concluído.');
     } else if (urgeFlow.remainingSec % 30 === 0 && urgeFlow.lastAnnouncedBucket !== bucket) {
       urgeFlow.lastAnnouncedBucket = bucket;
       document.getElementById('urge-timer-sr').textContent = 'Restam ' + mins + ' minutos e ' + secs + ' segundos.';
@@ -2171,6 +3335,9 @@
       urgeFlow.lastPhase = phase;
       cueEl.textContent = isInhale ? 'Inspire (4s)' : 'Expire (6s)';
       playGentleTone(isInhale ? 330 : 262);
+      if (urgeFlow.hapticsActive) {
+        DeviceBridge.triggerHapticTransition();
+      }
     }
 
     const pathEl = document.getElementById('urge-wave-path');
@@ -2221,8 +3388,10 @@
 
       if (rem <= 0) {
         stopUrgeTimerLoops();
+        stopAmbientAudio();
         playGentleTone(392);
-        document.getElementById('urge-breath-cue').textContent = '3 minutos concluídos';
+        const mDone = Math.round(urgeFlow.durationSec / 60);
+        document.getElementById('urge-breath-cue').textContent = mDone + (mDone === 1 ? ' minuto concluído' : ' minutos concluídos');
       }
     }, 500);
 
@@ -2237,9 +3406,13 @@
       urgeFlow.lastTickMs = Date.now();
       urgeFlow.waveStartMs = performance.now();
       document.getElementById('btn-urge-pause').textContent = 'Pausar';
+      if (urgeFlow.audioMode === 'rain' || urgeFlow.audioMode === 'brown') {
+        startAmbientAudio(urgeFlow.audioMode);
+      }
       urgeFlow.waveRafId = requestAnimationFrame(animateBreathingWave);
     } else {
       urgeFlow.isPaused = true;
+      stopAmbientAudio();
       document.getElementById('btn-urge-pause').textContent = 'Retomar';
       if (urgeFlow.waveRafId) {
         cancelAnimationFrame(urgeFlow.waveRafId);
@@ -2314,6 +3487,8 @@
       planoId: urgeFlow.withoutUnlock ? null : urgeFlow.matchedPlanId,
       desfecho: skipped ? 'pulado' : normalizeOutcomeCode(urgeFlow.outcome),
       respiracaoSeg: Math.round(urgeFlow.breathElapsedSec),
+      duracaoEscolhidaSeg: urgeFlow.durationSec,
+      acaoEscolhida: urgeFlow.chosenAction,
       completouTimer: urgeFlow.remainingSec === 0
     };
 
@@ -2330,6 +3505,7 @@
       urgeFlow.intensityBefore = nextBefore;
       urgeFlow.intensityAfter = null;
       urgeFlow.outcome = null;
+      urgeFlow.durationSec = URGE_DURATION_SEC;
       urgeFlow.remainingSec = URGE_DURATION_SEC;
       urgeFlow.breathElapsedSec = 0;
       document.getElementById('urge-intensity-after').value = '5';
@@ -2361,6 +3537,7 @@
 
   function finalizeUrgeFlow() {
     stopUrgeTimerLoops();
+    stopAmbientAudio();
     releaseScreenWakeLock();
     urgeFlow.active = false;
     closeDialog('urge-flow-modal');
@@ -2441,7 +3618,7 @@
 
     // Suporte a abertura direta via ?modo=impulso
     const params = new URLSearchParams(window.location.search);
-    if (params.get('modo') === 'impulso') {
+    if (params.get('modo') === 'impulso' || window.location.hash === '#impulso') {
       openUrgeFlow({ withoutUnlock: false });
     }
   }
@@ -2462,6 +3639,13 @@
 
   function bindEvents() {
     document.addEventListener('keydown', handleGlobalKeydown);
+
+    window.addEventListener('hashchange', () => {
+      if (window.location.hash === '#impulso') {
+        openUrgeFlow({ withoutUnlock: !isUnlocked });
+        try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (_) {}
+      }
+    });
 
     // Visibilidade: auto-lock após 3 min oculto e re-aquisição de Wake Lock
     document.addEventListener('visibilitychange', () => {
@@ -2685,6 +3869,26 @@
     document.addEventListener('click', (e) => {
       if (!appState) return;
 
+      const addSocialBtn = e.target.closest('[data-add-social-plan]');
+      if (addSocialBtn) {
+        const tid = addSocialBtn.dataset.addSocialPlan;
+        const tpl = SOCIAL_PLAN_TEMPLATES.find((t) => t.id === tid);
+        if (tpl) {
+          appState.plans.unshift({
+            id: makeId('pln'),
+            trigger: tpl.trigger,
+            ifText: tpl.ifText,
+            thenText: tpl.thenText,
+            active: true,
+            isSuggestion: false
+          });
+          persistState();
+          renderAllViews();
+          showToast('Plano para redes sociais adicionado.');
+        }
+        return;
+      }
+
       const acceptBtn = e.target.closest('[data-accept-plan-id]');
       if (acceptBtn) {
         const id = acceptBtn.dataset.acceptPlanId;
@@ -2786,6 +3990,41 @@
         return;
       }
 
+      const editActvBtn = e.target.closest('[data-edit-activity-id]');
+      if (editActvBtn) {
+        const id = editActvBtn.dataset.editActivityId;
+        const item = appState.personalActivities.find((x) => x.id === id);
+        if (item) {
+          editingActivityId = id;
+          const inp = document.getElementById('personal-activity-input');
+          inp.value = item.text;
+          inp.focus();
+          renderPersonalActivities();
+        }
+        return;
+      }
+
+      const delActvBtn = e.target.closest('[data-delete-activity-id]');
+      if (delActvBtn) {
+        const id = delActvBtn.dataset.deleteActivityId;
+        appState.personalActivities = appState.personalActivities.filter((x) => x.id !== id);
+        if (editingActivityId === id) editingActivityId = null;
+        persistState();
+        renderPersonalActivities();
+        showToast('Atividade excluída.');
+        return;
+      }
+
+      const delPreBtn = e.target.closest('[data-delete-pretrigger-id]');
+      if (delPreBtn) {
+        const id = delPreBtn.dataset.deletePretriggerId;
+        appState.preTriggers = appState.preTriggers.filter((x) => x.id !== id);
+        persistState();
+        renderPreTriggers();
+        showToast('Pré-gatilho excluído.');
+        return;
+      }
+
       const delWlBtn = e.target.closest('[data-delete-wl-id]');
       if (delWlBtn) {
         const id = delWlBtn.dataset.deleteWlId;
@@ -2859,10 +4098,27 @@
 
     document.getElementById('btn-urge-to-2').addEventListener('click', () => setUrgeStep(2));
     document.getElementById('btn-urge-pause').addEventListener('click', () => toggleUrgePause());
-    document.getElementById('btn-urge-sound').addEventListener('click', (e) => {
-      urgeFlow.soundEnabled = !urgeFlow.soundEnabled;
-      e.currentTarget.setAttribute('aria-pressed', urgeFlow.soundEnabled ? 'true' : 'false');
-      e.currentTarget.textContent = urgeFlow.soundEnabled ? 'Som: ligado' : 'Som: desligado';
+    document.getElementById('urge-audio-group').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-audio-mode]');
+      if (!btn) return;
+      const mode = btn.dataset.audioMode;
+      urgeFlow.audioMode = mode;
+      document.querySelectorAll('[data-audio-mode]').forEach((b) => {
+        b.setAttribute('aria-pressed', b.dataset.audioMode === mode ? 'true' : 'false');
+      });
+      if (mode === 'rain' || mode === 'brown') {
+        if (!urgeFlow.isPaused) startAmbientAudio(mode);
+      } else {
+        stopAmbientAudio();
+        if (mode === 'tone') playGentleTone(330);
+      }
+    });
+
+    document.getElementById('btn-urge-haptics').addEventListener('click', (e) => {
+      urgeFlow.hapticsActive = !urgeFlow.hapticsActive;
+      e.currentTarget.setAttribute('aria-pressed', urgeFlow.hapticsActive ? 'true' : 'false');
+      e.currentTarget.textContent = urgeFlow.hapticsActive ? 'Vibração: ligada' : 'Vibração: desligada';
+      if (urgeFlow.hapticsActive) DeviceBridge.triggerHapticTransition();
     });
     document.getElementById('btn-urge-to-3').addEventListener('click', () => setUrgeStep(3));
 
@@ -3025,9 +4281,12 @@
     document.getElementById('btn-wipe-all').addEventListener('click', () => {
       openConfirm({
         title: 'Apagar todos os dados?',
-        message: 'Todos os registros, planos e configurações deste navegador serão apagados permanentemente.',
+        message: 'Todos os registros, planos e configurações deste navegador serão apagados permanentemente. Aguarde a contagem voluntária ou exporte um backup antes.',
         okLabel: 'Apagar tudo',
         offerExport: true,
+        requirePin: true,
+        delaySec: 5,
+        showPlanReminder: true,
         onConfirm: () => {
           wipeAllAppStorageKeys();
           isPinProtected = false;
@@ -3166,15 +4425,304 @@
     // Modal de confirmação
     document.getElementById('btn-confirm-export-first').addEventListener('click', () => exportBackupJson());
     document.getElementById('btn-confirm-cancel').addEventListener('click', () => {
+      clearConfirmDelay();
       confirmCallback = null;
+      confirmRequirePin = false;
       closeDialog('confirm-modal');
     });
-    document.getElementById('btn-confirm-ok').addEventListener('click', () => {
+    document.getElementById('btn-confirm-ok').addEventListener('click', async () => {
+      if (confirmRequirePin) {
+        const secret = document.getElementById('confirm-pin-input').value;
+        const errEl = document.getElementById('confirm-pin-error');
+        if (!secret) {
+          errEl.textContent = 'Digite seu PIN ou frase-senha para confirmar.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        try {
+          const envStr = localStorage.getItem(ENCRYPTED_KEY);
+          await decryptEnvelope(envStr, secret);
+          errEl.classList.add('hidden');
+        } catch (_) {
+          errEl.textContent = 'PIN ou frase-senha incorreto.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+      }
+      clearConfirmDelay();
       const cb = confirmCallback;
       confirmCallback = null;
+      confirmRequirePin = false;
       closeDialog('confirm-modal');
       if (cb) cb();
     });
+    // Fase 1: Pacto de 24 horas
+    document.getElementById('pact-action-group').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-pact-action]');
+      if (!btn) return;
+      pactDraftAction = btn.dataset.pactAction;
+      document.querySelectorAll('[data-pact-action]').forEach((b) => {
+        b.setAttribute('aria-pressed', b.dataset.pactAction === pactDraftAction ? 'true' : 'false');
+      });
+      document.getElementById('btn-activate-pact').disabled = false;
+    });
+
+    document.getElementById('btn-activate-pact').addEventListener('click', () => {
+      if (!appState || !pactDraftAction) return;
+      const now = Date.now();
+      appState.dailyPact = {
+        active: true,
+        ts: now,
+        expiresAt: now + 24 * 3600 * 1000,
+        action: pactDraftAction
+      };
+      pactDraftAction = null;
+      document.querySelectorAll('[data-pact-action]').forEach((b) => b.setAttribute('aria-pressed', 'false'));
+      persistState();
+      renderDailyPact();
+      showToast('Pacto de 24 horas ativado.');
+    });
+
+    document.getElementById('btn-clear-pact').addEventListener('click', () => {
+      if (!appState) return;
+      appState.dailyPact = null;
+      persistState();
+      renderDailyPact();
+      showToast('Pacto encerrado.');
+    });
+
+    // Fase 1: Relógio opcional em Registro
+    document.getElementById('btn-toggle-clock').addEventListener('click', () => {
+      if (!appState) return;
+      appState.showEpisodeClock = !appState.showEpisodeClock;
+      persistState();
+      render30DayGridAndClock();
+    });
+
+    // Fase 1: Duração de 1, 3 ou 5 minutos no passo 1
+    document.getElementById('urge-duration-group').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-urge-duration]');
+      if (!btn) return;
+      const sec = Number(btn.dataset.urgeDuration);
+      if (!VALID_URGE_DURATIONS.includes(sec)) return;
+      urgeFlow.durationSec = sec;
+      urgeFlow.remainingSec = sec;
+      document.querySelectorAll('[data-urge-duration]').forEach((b) => {
+        b.setAttribute('aria-pressed', Number(b.dataset.urgeDuration) === sec ? 'true' : 'false');
+      });
+    });
+
+    // Fase 1: Botão "Me dê uma ação agora" e trocar sugestão no passo 3
+    function showNextQuickAction() {
+      urgeFlow.quickActionIdx = (urgeFlow.quickActionIdx + 1) % QUICK_MICRO_ACTIONS.length;
+      const act = QUICK_MICRO_ACTIONS[urgeFlow.quickActionIdx];
+      urgeFlow.chosenAction = act;
+      const txtEl = document.getElementById('urge-quick-action-text');
+      txtEl.textContent = act;
+      txtEl.classList.remove('hidden');
+      document.getElementById('btn-urge-swap-action').classList.remove('hidden');
+    }
+
+    document.getElementById('btn-urge-give-action').addEventListener('click', showNextQuickAction);
+    document.getElementById('btn-urge-swap-action').addEventListener('click', showNextQuickAction);
+    document.getElementById('btn-urge-draw-personal').addEventListener('click', () => {
+      if (urgeFlow.withoutUnlock || !isUnlocked || !appState || !appState.personalActivities.length) return;
+      const items = appState.personalActivities;
+      const pick = items[Math.floor(Math.random() * items.length)];
+      urgeFlow.chosenAction = pick.text;
+      const txtEl = document.getElementById('urge-quick-action-text');
+      txtEl.textContent = 'Da sua lista: ' + pick.text;
+      txtEl.classList.remove('hidden');
+    });
+
+    // Fase 1: Lista pessoal "O que fazer agora"
+    document.querySelectorAll('[data-activity-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.getElementById('personal-activity-input').value = btn.dataset.activityPreset;
+        document.getElementById('personal-activity-input').focus();
+      });
+    });
+
+    document.getElementById('personal-activity-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!appState) return;
+      const input = document.getElementById('personal-activity-input');
+      const txt = cleanStr(input.value, 100);
+      if (!txt) {
+        showToast('Escreva uma atividade offline.');
+        return;
+      }
+      if (editingActivityId) {
+        const target = appState.personalActivities.find((a) => a.id === editingActivityId);
+        if (target) target.text = txt;
+        editingActivityId = null;
+        showToast('Atividade atualizada.');
+      } else {
+        if (appState.personalActivities.length >= 5) {
+          showToast('Você pode manter até 5 atividades na lista.');
+          return;
+        }
+        appState.personalActivities.push({ id: makeId('atv'), text: txt });
+        showToast('Atividade adicionada.');
+      }
+      input.value = '';
+      persistState();
+      renderPersonalActivities();
+    });
+
+    document.getElementById('btn-draw-activity').addEventListener('click', () => {
+      if (!appState || !appState.personalActivities.length) return;
+      const items = appState.personalActivities;
+      const pick = items[Math.floor(Math.random() * items.length)];
+      document.getElementById('drawn-activity-text').textContent = pick.text;
+      document.getElementById('drawn-activity-box').classList.remove('hidden');
+    });
+
+    // Fase 1: Detector de pré-gatilho
+    document.getElementById('pre-trigger-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!appState) return;
+      const behavior = cleanStr(document.getElementById('pre-trigger-behavior').value, 120);
+      const action = cleanStr(document.getElementById('pre-trigger-action').value, 160);
+      if (!behavior || !action) {
+        showToast('Informe a ação preventiva.');
+        return;
+      }
+      appState.preTriggers.unshift({ id: makeId('pre'), behavior: behavior, action: action });
+      document.getElementById('pre-trigger-action').value = '';
+      persistState();
+      renderPreTriggers();
+      showToast('Pré-gatilho adicionado.');
+    });
+    // Fase 2: Trilha guiada de 7 dias
+    function advanceGuidedTrack(completed) {
+      if (!appState) return;
+      const gt = appState.guidedTrack;
+      if (completed && !gt.completedDays.includes(gt.currentDay)) {
+        gt.completedDays.push(gt.currentDay);
+      } else if (!completed && !gt.skippedDays.includes(gt.currentDay)) {
+        gt.skippedDays.push(gt.currentDay);
+      }
+      if (gt.currentDay < 7) {
+        gt.currentDay++;
+      } else {
+        gt.collapsed = true;
+      }
+      persistState();
+      renderGuidedTrack();
+    }
+
+    document.getElementById('btn-track-do').addEventListener('click', () => {
+      advanceGuidedTrack(true);
+      showToast('Passo da trilha marcado como praticado.');
+    });
+    document.getElementById('btn-track-skip').addEventListener('click', () => {
+      advanceGuidedTrack(false);
+    });
+    document.getElementById('btn-track-later').addEventListener('click', () => {
+      if (!appState) return;
+      appState.guidedTrack.collapsed = true;
+      persistState();
+      renderGuidedTrack();
+    });
+    document.getElementById('btn-track-reopen').addEventListener('click', () => {
+      if (!appState) return;
+      appState.guidedTrack.collapsed = false;
+      if (appState.guidedTrack.completedDays.length >= 7) {
+        appState.guidedTrack.currentDay = 1;
+        appState.guidedTrack.completedDays = [];
+        appState.guidedTrack.skippedDays = [];
+      }
+      persistState();
+      renderGuidedTrack();
+    });
+
+    // Fase 2: Lembrete do eu lúcido
+    document.getElementById('lucid-note-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!appState) return;
+      const txt = cleanStr(document.getElementById('lucid-note-input').value, 280);
+      if (!txt) {
+        showToast('Escreva uma frase antes de salvar.');
+        return;
+      }
+      appState.lucidNote.text = txt;
+      persistState();
+      renderLucidNote();
+      showToast('Lembrete salvo.');
+    });
+
+    document.getElementById('btn-lucid-toggle-vis').addEventListener('click', () => {
+      if (!appState) return;
+      appState.lucidNote.showInUrge = !appState.lucidNote.showInUrge;
+      persistState();
+      renderLucidNote();
+    });
+
+    document.getElementById('btn-lucid-delete').addEventListener('click', () => {
+      if (!appState) return;
+      appState.lucidNote = { text: '', showInUrge: true };
+      document.getElementById('lucid-note-input').value = '';
+      persistState();
+      renderLucidNote();
+      showToast('Lembrete excluído.');
+    });
+
+    // Fase 2: Resumo para terapia
+    document.getElementById('btn-generate-therapy').addEventListener('click', () => {
+      const report = generateTherapyReportText();
+      const out = document.getElementById('therapy-report-output');
+      out.textContent = report;
+      out.classList.remove('hidden');
+      document.getElementById('print-report-sheet').textContent = report;
+      document.getElementById('btn-copy-therapy').classList.remove('hidden');
+      document.getElementById('btn-download-therapy').classList.remove('hidden');
+      document.getElementById('btn-print-therapy').classList.remove('hidden');
+      showToast('Resumo gerado localmente.');
+    });
+
+    document.getElementById('btn-copy-therapy').addEventListener('click', async () => {
+      const txt = document.getElementById('therapy-report-output').textContent;
+      if (!txt) return;
+      try {
+        await navigator.clipboard.writeText(txt);
+        showToast('Resumo copiado.');
+      } catch (_) {
+        showToast('Não foi possível copiar automaticamente. Use Baixar .txt.');
+      }
+    });
+
+    document.getElementById('btn-download-therapy').addEventListener('click', () => {
+      const txt = document.getElementById('therapy-report-output').textContent;
+      if (!txt) return;
+      const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'resumo-terapia-30d-' + getLocalDateKey() + '.txt';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('Resumo salvo em .txt.');
+    });
+
+    document.getElementById('btn-print-therapy').addEventListener('click', () => {
+      const txt = document.getElementById('therapy-report-output').textContent;
+      if (!txt) return;
+      document.getElementById('print-report-sheet').textContent = txt;
+      window.print();
+    });
+
+    // Fase 3: Preferência global de Haptics em Mais
+    document.getElementById('btn-toggle-haptics').addEventListener('click', () => {
+      if (!appState) return;
+      appState.hapticsEnabled = !appState.hapticsEnabled;
+      persistState();
+      renderMaisTab();
+      if (appState.hapticsEnabled) DeviceBridge.triggerHapticTransition();
+    });
+
   }
 
   function boot() {
@@ -3189,12 +4737,19 @@
     }
 
     bindEvents();
+    DeviceBridge.initNativeListeners();
+
+    const paramsOnBoot = new URLSearchParams(window.location.search);
+    const shortcutUrge = paramsOnBoot.get('modo') === 'impulso' || window.location.hash === '#impulso';
 
     const encrypted = localStorage.getItem(ENCRYPTED_KEY);
     if (encrypted) {
       isPinProtected = true;
       isUnlocked = false;
       openDialog('pin-unlock-modal', { allowEscape: false });
+      if (shortcutUrge) {
+        openUrgeFlow({ withoutUnlock: true });
+      }
       return;
     }
 

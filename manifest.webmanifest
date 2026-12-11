@@ -8,8 +8,8 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#12343B",
-  "theme_color": "#12343B",
+  "background_color": "#0B0D10",
+  "theme_color": "#0B0D10",
   "categories": [
     "health",
     "lifestyle"
@@ -38,6 +38,21 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Estou com vontade agora",
+      "short_name": "Travessia",
+      "description": "Abrir diretamente o passo 1 da travessia de impulso.",
+      "url": "./index.html?modo=impulso",
+      "icons": [
+        {
+          "src": "./icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     }
   ]
 }
