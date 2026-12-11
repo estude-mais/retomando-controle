@@ -2,6 +2,15 @@ name: Gerar APK Android (Capacitor)
 
 on:
   workflow_dispatch:
+    inputs:
+      build_type:
+        description: 'Tipo de build (debug ou release)'
+        required: false
+        default: 'debug'
+        type: choice
+        options:
+          - debug
+          - release
   push:
     branches: [ main ]
 
@@ -34,12 +43,13 @@ jobs:
           cat << 'EOF' > package.json
           {
             "name": "retomando-o-controle",
-            "version": "2.0.0",
+            "version": "2.1.0",
             "private": true,
             "dependencies": {
               "@capacitor/android": "^6.1.2",
               "@capacitor/cli": "^6.1.2",
               "@capacitor/core": "^6.1.2",
+              "@capacitor/haptics": "^6.0.1",
               "@capacitor/local-notifications": "^6.1.1",
               "capacitor-native-settings": "^6.0.1"
             }
@@ -64,14 +74,108 @@ jobs:
           npx @capacitor/assets generate --android --iconBackgroundColor '#0B0D10' --iconBackgroundColorDark '#0B0D10' --splashBackgroundColor '#0B0D10' --splashBackgroundColorDark '#0B0D10' || true
           npx cap sync android
 
-      - name: Compilar APK de teste
+      - name: Configurar allowBackup=false, App Shortcut e MainActivity
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          XML_DIR="android/app/src/main/res/xml"
+          VALUES_DIR="android/app/src/main/res/values"
+          mkdir -p "$XML_DIR"
+
+          # 1. Desativar backup automatico em nuvem para dados sensiveis
+          sed -i 's/android:allowBackup="true"/android:allowBackup="false"/g' "$MANIFEST"
+
+          # 2. Adicionar strings do App Shortcut
+          sed -i 's|</resources>|    <string name="shortcut_urge_short">Travessia</string>\n    <string name="shortcut_urge_long">Estou com vontade agora</string>\n</resources>|' "$VALUES_DIR/strings.xml"
+
+          # 3. Criar shortcuts.xml nativo
+          cat << 'EOF' > "$XML_DIR/shortcuts.xml"
+          <?xml version="1.0" encoding="utf-8"?>
+          <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+              <shortcut
+                  android:shortcutId="urge_now"
+                  android:enabled="true"
+                  android:icon="@mipmap/ic_launcher"
+                  android:shortcutShortLabel="@string/shortcut_urge_short"
+                  android:shortcutLongLabel="@string/shortcut_urge_long">
+                  <intent
+                      android:action="br.com.retomando.controle.ACTION_URGE"
+                      android:targetPackage="br.com.retomando.controle"
+                      android:targetClass="br.com.retomando.controle.MainActivity" />
+              </shortcut>
+          </shortcuts>
+          EOF
+
+          # 4. Vincular shortcuts.xml e acao no AndroidManifest.xml
+          sed -i 's|</activity>|            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />\n        </activity>|' "$MANIFEST"
+
+          # 5. Atualizar MainActivity.java para encaminhar o App Shortcut ao app web
+          MAIN_ACT=$(find android/app/src/main/java -name "MainActivity.java" | head -n 1)
+          cat << 'EOF' > "$MAIN_ACT"
+          package br.com.retomando.controle;
+
+          import android.content.Intent;
+          import android.os.Bundle;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              private static final String ACTION_URGE = "br.com.retomando.controle.ACTION_URGE";
+
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  handleUrgeIntent(getIntent());
+              }
+
+              @Override
+              protected void onNewIntent(Intent intent) {
+                  super.onNewIntent(intent);
+                  setIntent(intent);
+                  handleUrgeIntent(intent);
+              }
+
+              private void handleUrgeIntent(Intent intent) {
+                  if (intent != null && ACTION_URGE.equals(intent.getAction())) {
+                      if (this.bridge != null && this.bridge.getWebView() != null) {
+                          this.bridge.getWebView().postDelayed(() ->
+                              this.bridge.getWebView().loadUrl("javascript:window.location.hash='#impulso';"),
+                              600
+                          );
+                      }
+                  }
+              }
+          }
+          EOF
+
+          # 6. Atualizar versionCode e versionName no build.gradle
+          sed -i 's/versionCode 1/versionCode 2/g' android/app/build.gradle
+          sed -i 's/versionName "1.0"/versionName "2.1.0"/g' android/app/build.gradle
+
+      - name: Compilar APK (Debug ou Release assinado)
+        env:
+          BUILD_TYPE: ${{ github.event.inputs.build_type || 'debug' }}
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          if [ "$BUILD_TYPE" = "release" ] && [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > app/release.keystore
+            ./gradlew assembleRelease \
+              -Pandroid.injected.signing.store.file="$(pwd)/app/release.keystore" \
+              -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
+              -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
+              -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
+          else
+            ./gradlew assembleDebug
+          fi
 
       - name: Disponibilizar APK para download
         uses: actions/upload-artifact@v4
         with:
           name: Retomando-o-Controle-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
