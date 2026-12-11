@@ -2727,8 +2727,7 @@
     lines.push('');
     lines.push('------------------------------------------------------------');
     lines.push('Gerado localmente em ' + formatDateBr(getLocalDateKey(today)) + '. Este resumo descreve registros pessoais e não é um diagnóstico.');
-    return lines.join('
-');
+    return lines.join('\n');
   }
 
   function renderRegistroTab() {
