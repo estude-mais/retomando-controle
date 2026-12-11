@@ -1,0 +1,77 @@
+name: Gerar APK Android (Capacitor)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Configurar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Preparar arquivos web e Capacitor
+        run: |
+          mkdir -p www resources
+          cp index.html app.js manifest.webmanifest sw.js www/
+          cp -r icons www/icons
+          cp icons/icon-512.png resources/icon.png
+
+          cat << 'EOF' > package.json
+          {
+            "name": "retomando-o-controle",
+            "version": "2.0.0",
+            "private": true,
+            "dependencies": {
+              "@capacitor/android": "^6.1.2",
+              "@capacitor/cli": "^6.1.2",
+              "@capacitor/core": "^6.1.2",
+              "@capacitor/local-notifications": "^6.1.1",
+              "capacitor-native-settings": "^6.0.1"
+            }
+          }
+          EOF
+
+          cat << 'EOF' > capacitor.config.json
+          {
+            "appId": "br.com.retomando.controle",
+            "appName": "Retomando o Controle",
+            "webDir": "www",
+            "server": {
+              "androidScheme": "https"
+            }
+          }
+          EOF
+
+      - name: Instalar Capacitor e plugins nativos
+        run: |
+          npm install
+          npx cap add android
+          npx @capacitor/assets generate --android --iconBackgroundColor '#0B0D10' --iconBackgroundColorDark '#0B0D10' --splashBackgroundColor '#0B0D10' --splashBackgroundColorDark '#0B0D10' || true
+          npx cap sync android
+
+      - name: Compilar APK de teste
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Disponibilizar APK para download
+        uses: actions/upload-artifact@v4
+        with:
+          name: Retomando-o-Controle-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
